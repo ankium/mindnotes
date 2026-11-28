@@ -9100,7 +9100,19 @@ builder.Services.AddHttpLogging(options =>
 });
 ```
 
-## 16.8 日志记录的进阶用法
+## 16.8 Serilog 基础
+
+![2026-11-28-22-57-28](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-57-28.png)
+
+Serilog是一个用于ASP.NET Core的结构化日志记录库。支持多种日志目标，称为“接收器”--包括Console、Azure、DataDog、ElasticSearch、 Amazon CloudWatch、 Email和Seq。
+
+**安装Serilog包**
+
+```powershell
+Install-Package Serilog -ProjectName CRUDExample -Version 2.11.0
+```
+
+## 16.9 日志记录的进阶用法
 
 1. **自定义日志提供者（ILoggerProvider）**
 
@@ -9128,7 +9140,7 @@ services.AddLogging(config => {
 });
 ```
 
-## 16.9 日志记录的性能优化
+## 16.10 日志记录的性能优化
 
 | 方法 | 说明 |
 |--------|--------|
@@ -9137,7 +9149,7 @@ services.AddLogging(config => {
 | **结合性能分析工具** | 时间戳和请求信息可以用于分析性能瓶颈 |
 | **使用日志上下文（Scope）** | 通过 `LoggerFactory.CreateScope()` 记录请求上下文 |
 
-## 16.10 日志记录与调试工具结合使用
+## 16.11 日志记录与调试工具结合使用
 
 **哪些调试工具与日志强关联？**
 
@@ -9149,7 +9161,7 @@ services.AddLogging(config => {
 
 - Visual Studio 的 Debug 日志窗口：显示从 Debug 提供者写入的日志
 
-## 16.11 日志记录的最佳实践
+## 16.12 日志记录的最佳实践
 
 1. **在关键路径上记录信息**
 例如：API 请求开始、数据访问方法调用、核心业务逻辑处理、异常捕获位置、服务调用前后等
@@ -9163,7 +9175,7 @@ services.AddLogging(config => {
 4. **在测试环境中开启最低日志级别**
 避免日志过载，便于调试和维护
 
-## 16.12 日志记录与异常处理结合
+## 16.13 日志记录与异常处理结合
 
  **在异常处理中间件中记录日志**
 
@@ -9181,7 +9193,7 @@ services.AddLogging(config => {
 });
 ```
 
-## 16.13 日志记录的封装建议（常见做法）
+## 16.14 日志记录的封装建议（常见做法）
 
 **封装日志在服务中**
 
@@ -9203,7 +9215,7 @@ public class ProductService
 }
 ```
 
-## 16.14 日志记录总结
+## 16.15 日志记录总结
 
 ASP.NET Core 的日志记录机制是一种灵活、可扩展、结构化的解决方案，不仅能帮助开发者调试和维护系统，还能实现统一的日志处理、多通道输出和性能优化。
 

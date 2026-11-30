@@ -1021,7 +1021,7 @@ public class LoggingMiddleware
 
 *   步骤1：实现接口
 
-```Csharp
+```csharp
 // 该自定义中间件实现了IMiddleware接口，提供了InvokeAsync方法来处理HTTP请求和响应。
 public class MyCustomMiddleware : IMiddleware
 {
@@ -1036,7 +1036,7 @@ public class MyCustomMiddleware : IMiddleware
 
 *   步骤2：注册服务并使用中间件
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 // 注册自定义中间件
 builder.Services.AddTransient<MyCustomMiddleware>();
@@ -1050,7 +1050,7 @@ app.Run();
 
 *   步骤1：创建中间件类
 
-```Csharp
+```csharp
 // 该自定义中间件实现了IMiddleware接口，提供了InvokeAsync方法来处理HTTP请求和响应。
 public class MyCustomMiddleware : IMiddleware
 {
@@ -1065,7 +1065,7 @@ public class MyCustomMiddleware : IMiddleware
 
 *   步骤2：扩展方法（提升可读性）
 
-```Csharp
+```csharp
 //在实际项目中，创建扩展方法与创建自定义中间件一起是一种惯例和通用做法
 public static class MyCustomMiddlewareExtensions
 {
@@ -1079,7 +1079,7 @@ public static class MyCustomMiddlewareExtensions
 
 *   步骤3：使用中间件
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 // 通过扩展方法调用自定义中间件
@@ -1198,7 +1198,7 @@ graph TD
 ## 5.3 使用路由
 
 ### 5.3.1 UseEndpoints
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
@@ -1227,7 +1227,7 @@ app.Run();
 ```
 ### 5.3.2 Top Level Route 
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
@@ -1272,7 +1272,7 @@ graph LR
 
 > GetEndPoint()方法返回一个 Microsoft.AspNetCore.Http.Endpoint 类型的实例，该实例表示一个终结点。该实例包含两个重要属性：**DisplayName** 和 **RequestDelegate**。
 
-```Csharp
+```csharp
 using System.Net.Security;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -1336,7 +1336,7 @@ graph LR
 
 ### 5.5.1 路由参数
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
@@ -1365,7 +1365,7 @@ app.Run();
 
 ### 5.5.2 默认参数
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
@@ -1394,7 +1394,7 @@ app.Run();
 
 ### 5.5.3 可选参数
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
@@ -1435,7 +1435,7 @@ app.Run();
 
 #### 5.5.4.1 常规约束
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
@@ -1499,7 +1499,7 @@ app.Run();
 
 - 步骤1：创建自定义约束类（实现接口IRouteConstraint）
 
-```Csharp
+```csharp
 using System.Text.RegularExpressions;
 
 namespace RoutingExample.CustomConstraints
@@ -1538,7 +1538,7 @@ namespace RoutingExample.CustomConstraints
 
 - 步骤2：注册自定义约束服务
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 
 // 注册路由服务
@@ -1551,7 +1551,7 @@ var app = builder.Build();
 
 - 步骤3：使用自定义约束
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 
 // 注册路由服务
@@ -1606,7 +1606,7 @@ app.Run();
 
 ### 5.7.1 重命名wwwroot目录名称
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions()
 {
     WebRootPath = "myroot" // 自定义静态文件的根目录为 myroot
@@ -1623,7 +1623,7 @@ app.Run();
 
 ### 5.7.2 启用多个WebRoot目录
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions()
 {
     WebRootPath = "myroot" // 自定义静态文件的根目录为 myroot
@@ -1663,7 +1663,7 @@ app.Run();
 
 - 步骤1：创建控制器
 
-```Csharp
+```csharp
 [Controller]
 public class ProductsController : ControllerBase
 {
@@ -1674,7 +1674,7 @@ public class ProductsController : ControllerBase
 
 - 步骤2：注册控制器
 
-```Csharp
+```csharp
 builder.Services.AddControllers();
 ```
 
@@ -1682,7 +1682,7 @@ builder.Services.AddControllers();
 
 - 步骤3：启用控制器
 
-```Csharp
+```csharp
 app.MapControllers();
 ```
 
@@ -1734,7 +1734,7 @@ ControllerContext 是 ASP.NET Core 中 控制器执行上下文的“中枢枢�
 
 - 示例1：
 
-```Csharp
+```csharp
 public class MyController : ControllerBase
 {
     public IActionResult Index()
@@ -1753,7 +1753,7 @@ public class MyController : ControllerBase
 
 - 示例2：
 
-```Csharp
+```csharp
 [Controller]
 //Eg: bookstore?bookid=101&isloggedin=true
 public class HomeController : Controller
@@ -1890,13 +1890,13 @@ IActionResult是所有操作结果类的父接口。通过将返回类型指定�
 
 **ContentResult** 可以根据指定的MIME类型表示任何类型的响应。MIME类型表示内容的类型，如text/plain,text/html,application/json,application/xml,application/pdf等。
 
-```Csharp
+```csharp
 return new ContentResult() { Content = "Hello World", ContentType = "text/plain" };
 ```
 
 或
 
-```Csharp
+```csharp
 return Content("Hello World", "text/plain");
 ```
 
@@ -1904,13 +1904,13 @@ return Content("Hello World", "text/plain");
 
 **JsonResult** 可以表示为JavaScript对象表示法(JSON)格式的对象。
 
-```Csharp
+```csharp
 return new JsonResult(new { Message = "Hello World" });
 ```
 
 或
 
-```Csharp
+```csharp
 return Json(new { Message = "Hello World" });
 ```
 
@@ -1923,13 +1923,13 @@ return Json(new { Message = "Hello World" });
 
 表示 WebRoot（默认为 'wwwroot'）文件夹中的一个文件（当文件位于 WebRoot 文件夹中时使用）。
 
-```Csharp
+```csharp
 return new VirtualFileResult("files/test.pdf", "application/pdf");
 ```
 
 或
 
-```Csharp
+```csharp
 return File("files/test.pdf", "application/pdf");
 ```
  
@@ -1937,13 +1937,13 @@ return File("files/test.pdf", "application/pdf");
 
  表示不必是项目文件夹的一部分的文件（当文件位于WebRoot文件夹之外时使用）
 
-```Csharp
+```csharp
 return new PhysicalFileResult(@"C:\files\report.pdf", "application/pdf");
 ```
 
 或
 
-```Csharp
+```csharp
 return PhysicalFile(@"C:\files\report.pdf", "application/pdf");
 ```
 
@@ -1951,13 +1951,13 @@ return PhysicalFile(@"C:\files\report.pdf", "application/pdf");
 
 表示来自 byte[] 的文件（当需要将来自其他数据源的文件或字节数组的一部分作为响应发送时使用）。
 
-```Csharp
+```csharp
 return new FileContentResult(System.IO.File.ReadAllBytes("files/test.pdf"), "application/pdf");
 ```
 
 或
 
-```Csharp
+```csharp
 return File(System.IO.File.ReadAllBytes("files/test.pdf"), "application/pdf");
 ```
 
@@ -1969,13 +1969,13 @@ StatusCodeResult发送具有指定状态代码的空响应。
 
 表示使用指定状态码的响应（在希望将特定 HTTP 状态码作为响应时使用）。
 
-```Csharp
+```csharp
 return new StatusCodeResult(500);
 ```
 
 或
 
-```Csharp
+```csharp
 return StatusCode(500);
 ```
 
@@ -1983,13 +1983,13 @@ return StatusCode(500);
 
 表示使用 HTTP 状态码 '401 Unauthorizied' 的响应（在用户未授权（未登录）时使用）。
 
-```Csharp
+```csharp
 return new UnauthorizedResult();
 ```
 
 或
 
-```Csharp
+```csharp
 return Unauthorized();
 ```
 
@@ -1997,13 +1997,13 @@ return Unauthorized();
 
 表示使用 HTTP 状态码 '400 Bad Request' 的响应（在请求值无效（验证错误）时使用）。
 
-```Csharp
+```csharp
  return new BadRequestResult();
 ```
 
 或
 
-```Csharp
+```csharp
 return BadRequest();
 ```
 
@@ -2011,13 +2011,13 @@ return BadRequest();
 
 表示使用 HTTP 状态码 '404 Not Found' 的响应（在请求的信息在服务器上不可用时使用）。
 
-```Csharp
+```csharp
 return new NotFoundResult();
 ```
 
 或
 
-```Csharp
+```csharp
 return NotFound();
 ```
 
@@ -2032,25 +2032,25 @@ RedirectResult会向浏览器发送HTTP 302或者HTTP 301响应，以重定向�
 
  - 302 - Found
 
-```Csharp
+```csharp
 return new RedirectToActionResult("Index", "Home", new { id = 1 });
 ```
 
 或
 
-```Csharp
+```csharp
 return RedirectToAction("Index", "Home", new { id = 1 });
 ```
 
 - 301 - Moved Permanently
 
-```Csharp
+```csharp
 return new RedirectToActionResult("Index", "Home", new { id = 1 },true);
 ```
 
 或
 
-```Csharp
+```csharp
 return RedirectToActionPermanent("Index", "Home", new { id = 1 });
 ```
 
@@ -2061,25 +2061,25 @@ return RedirectToActionPermanent("Index", "Home", new { id = 1 });
 
  - 302 - Found
 
-```Csharp
+```csharp
 return new LocalRedirectResult("/home");
 ```
 
 或
 
-```Csharp
+```csharp
 return LocalRedirect("/home");
 ```
 
 - 301 - Moved Permanently
 
-```Csharp
+```csharp
 return new LocalRedirectResult("/home",true);
 ```
 
 或
 
-```Csharp
+```csharp
 return LocalRedirectPermanent("/home");
 ```
 
@@ -2089,25 +2089,25 @@ return LocalRedirectPermanent("/home");
 
 - 302 - Found
 
-```Csharp
+```csharp
 return new RedirectResult("https://example.com");
 ```
 
 或
 
-```Csharp
+```csharp
 return Redirect("https://example.com");
 ```
 
 - 301 - Moved Permanently
 
-```Csharp
+```csharp
 return new RedirectResult("https://example.com",true);
 ```
 
 或
 
-```Csharp
+```csharp
 return RedirectPermanent("https://example.com");
 ```
 
@@ -2125,7 +2125,7 @@ FromRoute和FromQuery的优先级：在不考虑A表单字段和B请求体的情
 
 *代码示例*
 
-```Csharp
+```csharp
 public class HomeController : Controller
 {
     [Route("bookstore/{bookid?}/{isloggedin?}")]
@@ -2162,19 +2162,19 @@ public class HomeController : Controller
 如果特别需要从查询字符串FromQuery而不是从路由数据FromRoute中检索特定参数值，就得使用FromQuery和FromRoute属性。
 
 - [FromQuery]
-```Csharp
+```csharp
 //仅从查询字符串中获取值
 public IActionResult ActionMethodName([FromQuery] type parameter){}
 ```
 - [FromRoute]
-```Csharp
+```csharp
 //仅从路由参数中获取值
 public IActionResult ActionMethodName([FromRoute] type parameter){}
 ```
 
 *代码示例*
 
-```Csharp
+```csharp
 public class HomeController : Controller
 {
     [Route("bookstore/{bookid?}/{isloggedin?}")]
@@ -2256,7 +2256,7 @@ ModelState是ControllerBase的一个属性（ModelStateDictionary类型对象）
 
 *示例代码*
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ModelValidationsExample.Models;
 
@@ -2301,7 +2301,7 @@ namespace ModelValidationsExample.Controllers
 
 ### 7.4.1 预定义验证规则
 
-```Csharp
+```csharp
 using System;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -2359,7 +2359,7 @@ public class Person
 
 #### 7.4.2.1 自定义单属性验证规则
 
-```Csharp
+```csharp
 using System
 using System.ComponentModel.DataAnnotations;
 
@@ -2415,7 +2415,7 @@ public class MinimumYearValidatorAttribute : ValidationAttribute
 
 #### 7.4.2.2 自定义多属性验证规则
 
-```Csharp
+```csharp
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
@@ -2471,7 +2471,7 @@ public class DateRangeValidatorAttribute : ValidationAttribute
 
 自定义针对特定模型类的验证规则，需要模型类实现IValidatableObject接口的Validate方法。
 
-```Csharp
+```csharp
 using System;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -2523,7 +2523,7 @@ public class Person : IValidatableObject
 
 过滤绑定：默认情况下，在模型绑定中，模型类的所有属性都会被绑定，但是，如果你使用Bind并指定要绑定的属性列表，只有这些属性会被包含在绑定中，而其余属性将被跳过。Bind属性的好处是你可以避免过度提交不需要的属性。
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ModelValidationsExample.Models;
 
@@ -2556,7 +2556,7 @@ namespace ModelValidationsExample.Controllers
 
 豁免绑定：有时我们需要绑定模型类中除个别属性外的其余所有属性，此时可以在模型类中使用BindNever特性。
 
-```Csharp
+```csharp
 using System;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -2625,7 +2625,7 @@ public class Person
 
 #### 7.6.2.2 JSON数据
 
-```JSON
+```json
 {
   "PersonName": "ankium",
   "Email": "sudons@msn.cn",
@@ -2639,7 +2639,7 @@ public class Person
 
 #### 7.6.2.3 JSON解析
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ModelValidationsExample.Models;
 
@@ -2673,7 +2673,7 @@ namespace ModelValidationsExample.Controllers
 如果想要使XML正常工作，即我们要从请求体中读取XML数据，则必须手动为控制器添加XML序列化输入格式化器。
 
 #### 7.6.3.1 启用XML格式化器
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // 添加XML序列化格式化器
@@ -2701,7 +2701,7 @@ app.Run();
 
 #### 7.6.3.3 XML解析
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ModelValidationsExample.Models;
 
@@ -2738,7 +2738,7 @@ namespace ModelValidationsExample.Controllers
 
 #### 7.7.1.1 自定义模型类
 
-```Csharp
+```csharp
 using System;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -2789,7 +2789,7 @@ public class Person
 
 #### 7.7.1.2 自定义模型绑定器
 
-```Csharp
+```csharp
 using System;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using ModelValidationsExample.Models;
@@ -2853,7 +2853,7 @@ public class PersonModelBinder : IModelBinder
 
 #### 7.7.1.3 在控制器指定自定义模型绑定器
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ModelValidationsExample.Models;
 using ModelValidationsExample.CustomModelBinders;
@@ -2897,7 +2897,7 @@ namespace ModelValidationsExample.Controllers
 
 #### 7.7.2.1 自定义模型绑定器提供程序
 
-```Csharp
+```csharp
 using System;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
@@ -2922,7 +2922,7 @@ public class PersonBinderProvider : IModelBinderProvider
 ```
 
 #### 7.7.2.2 注册模型绑定器提供程序
-```Csharp
+```csharp
 using ModelValidationsExample.CustomModelBinders;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -2943,7 +2943,7 @@ app.Run();
 
 #### 7.7.2.3 模型绑定器提供程序自动工作
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ModelValidationsExample.Models;
 using ModelValidationsExample.CustomModelBinders;
@@ -2979,14 +2979,14 @@ namespace ModelValidationsExample.Controllers
 
 ### 7.8.1 请求参数数组
 
-```Csharp
+```csharp
 Hobbies[0]="Listen To Music"
 Hobbies[1]="Play Basketball"
 ```
 
 ### 7.8.2 集合绑定属性
 
-```Csharp
+```csharp
 using System.ComponentModel.DataAnnotations;
 
 namespace ModelValidationsExample.Models;
@@ -3011,7 +3011,7 @@ public class Person
 ![2026-05-14-22-27-02](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-05-14-22-27-02.svg)
 
 ### 7.9.1 读取请求头的传统方式
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ModelValidationsExample.Models;
 using ModelValidationsExample.CustomModelBinders;
@@ -3043,7 +3043,7 @@ namespace ModelValidationsExample.Controllers
 
 ### 7.9.2 FromHeader属性从请求头中读取值
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ModelValidationsExample.Models;
 using ModelValidationsExample.CustomModelBinders;
@@ -3143,7 +3143,7 @@ Razor 是 ASP.NET Core 中用于构建网页内容的服务器端视图引擎，
 
 Razor 视图通常位于项目的 Views 文件夹下，根据控制器路径自动匹配对应的视图文件。
 
-```Csharp
+```csharp
 /Views
   /Home
     Index.cshtml
@@ -3209,7 +3209,7 @@ ViewData 是一个字典对象，在接收请求时会自动创建，并在向�
 
 通过 ViewData 字典传递数据，是动态的。ViewData 只在当前 Action 中有效，生命周期和 View 相同。
 
-```Csharp
+```csharp
 ViewData["Message"] = "Hello from controller!";
 ```
 
@@ -3227,7 +3227,7 @@ ViewData["Message"] = "Hello from controller!";
 
 ViewBag 是 MVC3 新增语法，ViewBag 不再是字典的键值对结构，而是 dynamic 动态类型，它会在程序运行的时候动态解析。
 
-```Csharp
+```csharp
 ViewBag.Message = "Hello from controller!";
 ```
 
@@ -3237,7 +3237,7 @@ ViewBag.Message = "Hello from controller!";
 
 控制器：
 
-```Csharp
+```csharp
 public IActionResult Index()
 {
     var model = new MyModel { Name = "John", Age = 25 };
@@ -3256,7 +3256,7 @@ Razor页面:
 
 用于短生命周期的临时数据传递，通常用于页面跳转时的回传数据。TempData  的数据至多只能经过一次Controller传递，并且每个元素至多只能被访问一次，访问以后，自动被删除。
 
-```Csharp
+```csharp
 TempData["Message"] = "Temporary message";
 ```
 
@@ -3264,7 +3264,7 @@ TempData["Message"] = "Temporary message";
 
 控制器：
 
-```Csharp
+```csharp
 public IActionResult Details()
 {
     var data = new { Name = "Alice", Age = 28 };
@@ -3323,7 +3323,7 @@ Razor页面：
 
 - return View();
 
-```Csharp
+```csharp
 // View name is the same name as the current action method.
 // 视图名称与当前操作方法的名称相同。
 return View();
@@ -3331,7 +3331,7 @@ return View();
 
 - return View(object Model);
 
-```Csharp
+```csharp
 // View name is the same name as the current action method & the view can be a strongly-typed view to receive the supplied model object.
 // 视图名称与当前操作方法的名称相同，并且该视图可以是强类型视图以接收提供的模型对象。
 return View(object Model);
@@ -3339,7 +3339,7 @@ return View(object Model);
 
 - return View(string ViewName);
 
-```Csharp
+```csharp
 // View name is explicitly specified.
 // 视图名称已明确指定。
 return View(string ViewName);
@@ -3347,7 +3347,7 @@ return View(string ViewName);
 
 - return View(string ViewName,object Model);
 
-```Csharp
+```csharp
 // View name is explicitly specified & the view can be a strongly-typed view to receive the supplied model object.
 // 视图名称是显式指定的，并且视图可以是强类型视图以接收所提供的模型对象。
 return View(string ViewName,object Model);
@@ -3383,7 +3383,7 @@ return View(string ViewName,object Model);
 
 动态布局视图本质是根据条件判断调用哪个布局视图。
 
-```Csharp
+```csharp
 @{
  ViewData["Title"] = "Search Products";
  if (ViewBag.ProductID != null)
@@ -3397,7 +3397,7 @@ return View(string ViewName,object Model);
 
 - 定义布局视图区域
 
-```Csharp
+```csharp
 @section footer_section
 {
     <p>Contact support: 98348734873984734</p>
@@ -3405,7 +3405,7 @@ return View(string ViewName,object Model);
 ```
 - 渲染布局视图区域
 
-```Csharp
+```csharp
 @RenderSection("footer_section", false)
 ```
 @RenderSection：在布局页面中，呈现名为 footer_section 的区段的内容。
@@ -3416,7 +3416,7 @@ return View(string ViewName,object Model);
 
 嵌套布局视图的含义是将一个布局视图应用于另一个布局视图。如布局视图_LayoutA.cshtml和布局视图_LayoutB.cshtml共享应用了主布局视图_MasterLayout.cshtml，此时可以通过如下代码在布局视图_LayoutA.cshtml和布局视图_LayoutB.cshtml中指定主布局视图：
 
-```Csharp
+```csharp
 @{
     Layout="~/Views/Shared/_MasterLayout.cshtml";
 }
@@ -3447,7 +3447,7 @@ return View(string ViewName,object Model);
 
 - 方法2:返回内容（以IHtmlContent形式返回HTML内容）到父视图（在运行时，部分视图的内容将成为上级调用视图的一部分），可用变量接收返回内容。
 
-```Csharp
+```csharp
 @addTagHelper "*, Microsoft.AspNetCore.Mvc.TagHelpers"
 
 @await Html.PartialAsync("partial view name")
@@ -3455,7 +3455,7 @@ return View(string ViewName,object Model);
 
 - 方法3:RenderPartialAsync方法应该在代码块中调用，但它不是将部分视图的内容返回到父视图，而是直接将内容流式传输到浏览器。对于大规模代码中的性能优化，建议使用RenderPartialAsync方式以调用部分视图，但其返回类型为Void，不可用变量接收返回内容。
 
-```Csharp
+```csharp
 @addTagHelper "*, Microsoft.AspNetCore.Mvc.TagHelpers"
 
 @{
@@ -3477,7 +3477,7 @@ return View(string ViewName,object Model);
 
 除了提供默认ViewData对象外，还可以在调用部分视图时提供自定义的ViewDataDictionary对象（ViewData的父类），而不是将完整的默认ViewData对象发送到部分视图。
 
-```Csharp
+```csharp
 @addTagHelper "*, Microsoft.AspNetCore.Mvc.TagHelpers"
 
 @{
@@ -3513,7 +3513,7 @@ return View(string ViewName,object Model);
 
 - partial标签助手
 
-```Csharp
+```csharp
 @using PartialViewsExample.Models
 
 <h1>Home</h1>
@@ -3536,7 +3536,7 @@ return View(string ViewName,object Model);
 
 - RenderPartialAsync方法
 
-```Csharp
+```csharp
 @using PartialViewsExample.Models
 
 <h1>About</h1>
@@ -3564,7 +3564,7 @@ return View(string ViewName,object Model);
 
 - 模型ListModel
 
-```Csharp
+```csharp
 namespace PartialViewsExample.Models
 {
  public class ListModel
@@ -3578,7 +3578,7 @@ namespace PartialViewsExample.Models
 
 - 控制器HomeController
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using PartialViewsExample.Models;
 
@@ -3613,7 +3613,7 @@ namespace PartialViewsExample.Controllers
 
 - 部分视图_ListPartialView.cshtml
 
-```Csharp
+```csharp
 @using PartialViewsExample.Models
 @model ListModel
 
@@ -3630,7 +3630,7 @@ namespace PartialViewsExample.Controllers
 
 - 按需请求并加载部分视图的普通视图Index.cshtml
 
-```Csharp
+```csharp
 @{
  Layout = "~/Views/Shared/_Layout.cshtml";
 }
@@ -3654,7 +3654,7 @@ namespace PartialViewsExample.Controllers
 
 - 布局视图_Layout.cshtml
 
-```Csharp
+```csharp
 <!DOCTYPE html>
 
 <html>
@@ -3701,7 +3701,7 @@ namespace PartialViewsExample.Controllers
 
 - 创建视图组件类GridViewComponent.cs
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace ViewComponentsExample.ViewComponents
@@ -3721,7 +3721,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 创建视图组件对应的部分视图Sample.cshtml
 
-```Csharp
+```csharp
 <div class="box">
     <h3>Grid</h3>
     <table class="table w-100">
@@ -3748,7 +3748,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 调用视图组件的普通视图Index.cshtml
 
-```Csharp
+```csharp
 @addTagHelper "*, Microsoft.AspNetCore.Mvc.TagHelpers"
 @addTagHelper "*, ViewComponentsExample"
 
@@ -3768,7 +3768,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 模型类PersonGridModel.cs
 
-```Csharp
+```csharp
 namespace ViewComponentsExample.Models
 {
   public class Person
@@ -3788,7 +3788,7 @@ namespace ViewComponentsExample.Models
 
 - 控制器类HomeController.cs
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace ViewComponentsExample.Controllers
@@ -3807,7 +3807,7 @@ namespace ViewComponentsExample.Controllers
 
 - 视图组件类GridViewComponent.cs
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ViewComponentsExample.Models;
 
@@ -3836,7 +3836,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 视图组件对应的部分视图Sample.cshtml
 
-```Csharp
+```csharp
 @using ViewComponentsExample.Models
 
 <div class="box">
@@ -3863,7 +3863,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 调用视图组件的普通视图Index.cshtml
 
-```Csharp
+```csharp
 
 @addTagHelper "*, Microsoft.AspNetCore.Mvc.TagHelpers"
 @addTagHelper "*, ViewComponentsExample"
@@ -3886,7 +3886,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 模型类PersonGridModel.cs
 
-```Csharp
+```csharp
 namespace ViewComponentsExample.Models
 {
   public class Person
@@ -3906,7 +3906,7 @@ namespace ViewComponentsExample.Models
 
 - 控制器类HomeController.cs
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace ViewComponentsExample.Controllers
@@ -3925,7 +3925,7 @@ namespace ViewComponentsExample.Controllers
 
 - 视图组件类GridViewComponent.cs
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ViewComponentsExample.Models;
 
@@ -3954,7 +3954,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 视图组件对应的部分视图Sample.cshtml
 
-```Csharp
+```csharp
 @using ViewComponentsExample.Models
 @model PersonGridModel
 
@@ -3982,7 +3982,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 调用视图组件的普通视图Index.cshtml
 
-```Csharp
+```csharp
 
 @addTagHelper "*, Microsoft.AspNetCore.Mvc.TagHelpers"
 @addTagHelper "*, ViewComponentsExample"
@@ -4007,7 +4007,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 模型类PersonGridModel.cs
 
-```Csharp
+```csharp
 namespace ViewComponentsExample.Models
 {
   public class Person
@@ -4027,7 +4027,7 @@ namespace ViewComponentsExample.Models
 
 - 控制器HomeController.cs
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace ViewComponentsExample.Controllers
@@ -4046,7 +4046,7 @@ namespace ViewComponentsExample.Controllers
 
 - 视图组件类GridViewComponent
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ViewComponentsExample.Models;
 
@@ -4065,7 +4065,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 视图组件对应的部分视图Sample.cshtml
 
-```Csharp
+```csharp
 @using ViewComponentsExample.Models
 @model PersonGridModel
 
@@ -4094,7 +4094,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 调用视图组件并传递参数的普通视图Index.cshtml
 
-```Csharp
+```csharp
 
 @addTagHelper "*, Microsoft.AspNetCore.Mvc.TagHelpers"
 @addTagHelper "*, ViewComponentsExample"
@@ -4152,7 +4152,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 模型类PersonGridModel.cs
 
-```Csharp
+```csharp
 namespace ViewComponentsExample.Models
 {
   public class Person
@@ -4172,7 +4172,7 @@ namespace ViewComponentsExample.Models
 
 - 控制器HomeController.cs
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ViewComponentsExample.Models;
 
@@ -4209,7 +4209,7 @@ namespace ViewComponentsExample.Controllers
 
 - 视图组件类GridViewComponent
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ViewComponentsExample.Models;
 
@@ -4228,7 +4228,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 视图组件对应的部分视图Sample.cshtml
 
-```Csharp
+```csharp
 @using ViewComponentsExample.Models
 @model PersonGridModel
 
@@ -4257,7 +4257,7 @@ namespace ViewComponentsExample.ViewComponents
 
 - 按需请求并调用视图组件的普通视图Index.cshtml
 
-```Csharp
+```csharp
 @{
     ViewBag.Title = "Home";
 }
@@ -4400,7 +4400,7 @@ DI：我们使用 依赖注入（Constructor Injection） 来将依赖项传入 
 
 子作用域的创建时机：创建了一个可释放的服务（实现了IDisposable接口），在使用完毕后，服务应尽快被释放。如数据库连接，它应该在打开后，一旦工作完成，数据库连接就应该关闭。
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using Services;
 using ServiceContracts;
@@ -4450,7 +4450,7 @@ namespace DIExample.Controllers
 
 通常，我们通过创建ServiceDescriptor类的新对象并使用Add方法将服务添加到服务集合中。
 
-```Csharp
+```csharp
 builder.Services.Add(new ServiceDescriptor(
   typeof(ICitiesService),
   typeof(CitiesService),
@@ -4460,7 +4460,7 @@ builder.Services.Add(new ServiceDescriptor(
 
 ### 9.8.2 注册服务的简化方式
 
-```Csharp
+```csharp
 builder.Services.AddTransient<ICitiesService,CitiesService>();
 builder.Services.AddScoped<ICitiesService,CitiesService>();
 builder.Services.AddSingleton<ICitiesService,CitiesService>();
@@ -4498,7 +4498,7 @@ builder.Services.AddSingleton<ICitiesService,CitiesService>();
 
 - Programs.cs
 
-```Csharp
+```csharp
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using ServiceContracts;
@@ -4532,7 +4532,7 @@ app.Run();
 
 - HomeController.cs
 
-```Csharp
+```csharp
 using Autofac;
 using Microsoft.AspNetCore.Mvc;
 using ServiceContracts;
@@ -4586,7 +4586,7 @@ namespace DIExample.Controllers
 
 ![2026-06-05-20-25-58](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-06-05-20-25-58.png)
 
-```JSON
+```json
 {
   "iisSettings": {
     "windowsAuthentication": false,
@@ -4634,7 +4634,7 @@ namespace DIExample.Controllers
 
 ![2026-06-05-20-47-09](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-06-05-20-47-09.png)
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
@@ -4658,7 +4658,7 @@ app.Run();
 
 ![2026-06-05-20-56-45](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-06-05-20-56-45.png)
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnvironmentsExample.Controllers
@@ -4744,7 +4744,7 @@ ASP.NET Core 有一个称为配置设置的系统，用于存储常量键值对�
 
 - appsettings.json文件
 
-```JSON
+```json
 {
   "Logging": {
     "LogLevel": {
@@ -4772,7 +4772,7 @@ ASP.NET Core 有一个称为配置设置的系统，用于存储常量键值对�
 
 ![2026-06-12-23-17-10](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-06-12-23-17-10.png)
 
-```Csharp
+```csharp
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
@@ -4801,7 +4801,7 @@ app.Run();
 
 ![2026-06-12-23-27-20](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-06-12-23-27-20.png)
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace ConfigurationExample.Controllers
@@ -4840,7 +4840,7 @@ namespace ConfigurationExample.Controllers
 
 ![2026-06-12-23-57-41](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-06-12-23-57-41.png)
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace ConfigurationExample.Controllers
@@ -4889,7 +4889,7 @@ namespace ConfigurationExample.Controllers
 
 - 创建模型类WeatherApiOptions
 
-```Csharp
+```csharp
 namespace ConfigurationExample
 {
   public class WeatherApiOptions
@@ -4906,7 +4906,7 @@ namespace ConfigurationExample
 
 - 使用Get<T>()方法
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace ConfigurationExample.Controllers
@@ -4941,7 +4941,7 @@ namespace ConfigurationExample.Controllers
 
 - 使用Bind(object instance)方法
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 
 namespace ConfigurationExample.Controllers
@@ -4989,7 +4989,7 @@ namespace ConfigurationExample.Controllers
 
 - Program.cs
 
-```Csharp
+```csharp
 using ConfigurationExample;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5010,7 +5010,7 @@ app.Run();
 
 - HomeController.cs
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -5142,7 +5142,7 @@ $Env:weatherapi__ClientSecret="ClientSecret from environment variables"
 
 - 创建自定义JSON配置文件
 
-```JSON
+```json
 {
   "weatherapi":
   {
@@ -5155,7 +5155,7 @@ $Env:weatherapi__ClientSecret="ClientSecret from environment variables"
 
 - 加载自定义JSON配置文件
 
-```Csharp
+```csharp
 using ConfigurationExample;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5199,11 +5199,11 @@ IHttpClientFactory是一个接口，它提供一个CreateClient()方法用于创
 
 我们需要将HttpClient服务作为服务集合的一部分添加，然后预定义的HttpClient服务可用并可以在整个应用程序中的任何类中注入。
 
-```Csharp
+```csharp
 builder.Services.AddHttpClient();
 ```
 
-```Csharp
+```csharp
 using StocksApp.ServiceContracts;
 using System.Text.Json;
 
@@ -5295,7 +5295,7 @@ dotnet add test YourProject.Tests Microsoft.NET.Test.Sdk
 
 ### 12.3.1 被测试方法示例
 
-```Csharp
+```csharp
 
 using System;
 using System.Collections.Generic;
@@ -5317,7 +5317,7 @@ namespace CRUDTest
 
 ### 12.3.2 测试方法示例
 
-```Csharp
+```csharp
 namespace CRUDTest
 {
     public class UnitTest1
@@ -5444,7 +5444,7 @@ namespace CRUDTest
 
 ### 12.6.2 属性路由示例代码
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ServiceContracts;
 using ServiceContracts.DTO;
@@ -5632,7 +5632,7 @@ Razor Page 项目中常使用的 Tag Helpers
 
 - 定义 Tag Helpers
 
-```Csharp
+```csharp
 [HtmlHelper]
 public class MyCustomTagHelper : TagHelper
 {
@@ -5747,7 +5747,7 @@ EF Core 常用 Code First 模式：先定义实体类，再通过 EF Core 自动
 
  - Person模型类
 
- ```Csharp
+ ```csharp
 using System;
 using System.ComponentModel.DataAnnotations;
 
@@ -5787,7 +5787,7 @@ namespace Entities
 
  - Country模型类
 
- ```Csharp
+ ```csharp
 using System.ComponentModel.DataAnnotations;
 
 namespace Entities
@@ -5823,7 +5823,7 @@ DbContext绑定到特定的数据库，而DbSet绑定到特定的表。
 
 自定义的DbContext上下文类必须继承自Microsoft.EntityFrameworkCore.DbContext类。
 
-```Csharp
+```csharp
 using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
@@ -5855,7 +5855,7 @@ namespace Entities
 
 在启动项目的Program.cs文件中将DbContext添加为服务。
 
-```Csharp
+```csharp
 builder.Services.AddDbContext<PersonsDbContext>(options => {
   options.UseSqlServer();
 });
@@ -5884,7 +5884,7 @@ builder.Services.AddDbContext<PersonsDbContext>(options => {
 
 #### 14.5.3.2 AddDbContext with Connection String
 
-```Csharp
+```csharp
 using ServiceContracts;
 using Services;
 using Microsoft.EntityFrameworkCore;
@@ -6064,7 +6064,7 @@ app.Run();
 
 #### 14.3.6.2 使用种子数据
 
-```Csharp
+```csharp
 using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
@@ -6139,7 +6139,7 @@ Update-Database -Verbose
 
 ![2026-10-16-20-22-31](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-10-16-20-22-31.png)
 
-```Csharp
+```csharp
 public class PostController : Controller
 {
     private readonly YourDbContext _context;
@@ -6164,7 +6164,7 @@ public class PostController : Controller
 
 ![2026-10-16-20-23-00](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-10-16-20-23-00.png)
 
-```Csharp
+```csharp
 public IActionResult Index()
 {
     var posts = _context.Posts.ToList(); // 从数据库查询所有数据
@@ -6176,7 +6176,7 @@ public IActionResult Index()
 
 ![2026-10-16-20-23-44](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-10-16-20-23-44.png)
 
-```Csharp
+```csharp
 [HttpPost]
 public IActionResult Edit(int id, Post updatedPost)
 {
@@ -6195,7 +6195,7 @@ public IActionResult Edit(int id, Post updatedPost)
 
 ![2026-10-16-20-24-46](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-10-16-20-24-46.png)
 
-```Csharp
+```csharp
 public IActionResult Delete(int id)
 {
     var post = _context.Posts.Find(id);
@@ -6242,7 +6242,7 @@ EF Core 使用 ChangeTracker 来追踪实体的状态（如 Added, Modified, Unc
 #### 14.4.2.4 查询（Read）
 EF Core 通过 LINQ 预约查询（在 DbSet 上），会根据你的查询语法生成 SQL 语句。
 
-```Csharp
+```csharp
 var result = _context.Posts.Where(p => p.Author == "John").ToList();
 ```
 
@@ -6353,7 +6353,7 @@ EF Core 支持使用存储过程进行数据操作，主要分为两种使用方
 
 **示例1：** 调用无参数的存储过程
 
-```Csharp
+```csharp
 var result = _context.MyStoredProcedure().FromSqlRaw("EXEC MyStoredProc").ToList();
 ```
 
@@ -6361,7 +6361,7 @@ var result = _context.MyStoredProcedure().FromSqlRaw("EXEC MyStoredProc").ToList
 
 **示例2：** 调用有参数的存储过程
 
-```Csharp
+```csharp
 var result = _context.MyStoredProcedure().FromSqlRaw("EXEC MyStoredProc @Param1 = {0}, @Param2 = {1}", "val1", "val2").ToList();
 ```
 
@@ -6379,7 +6379,7 @@ var result = _context.MyStoredProcedure().FromSqlRaw("EXEC MyStoredProc @Param1 
 
 **示例：** 在 OnModelCreating 中映射存储过程
 
-```Csharp
+```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     base.OnModelCreating(modelBuilder);
@@ -6403,14 +6403,14 @@ EF Core 支持将查询结果映射到多个 C# 类型，具体方法如下：
 
 1. 调用存储过程返回多种类型对象
 
-```Csharp
+```csharp
 var result1 = _context.Database.ExecuteSqlRaw("EXEC InsertData @Id={0}, @Name={1}", 1, "Test");
 var result2 = _context.Customers.FromSqlRaw("EXEC GetCustomers @CustomerId={0}", 1).ToList();
 ```
 
 2. 返回复杂结构（如匿名对象）
 
-```Csharp
+```csharp
 var result = _context.Database.FromSqlRaw<CustomersData>("EXEC GetCustomerData @CustomerId = {0}", 1).ToList();
 ```
 
@@ -6449,7 +6449,7 @@ Fluent API 的配置通常在 DbContext 类的 OnModelCreating(ModelBuilder mode
 
 **示例 1：设置实体的表名和字段名（不使用注解）**
 
-```Csharp
+```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     modelBuilder.Entity<Employee>()
@@ -6461,14 +6461,14 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 
 **示例 2：设置主键（典型用法）**
 
-```Csharp
+```csharp
 modelBuilder.Entity<Employee>()
     .HasKey(e => e.Id);
 ```
 
 **示例 3：设置主键长度（如使用 GUID）**
 
-```Csharp
+```csharp
 modelBuilder.Entity<Employee>()
     .Property(e => e.Id)
     .HasConversion(v => Guid.Parse(v), v => v.ToString())
@@ -6477,7 +6477,7 @@ modelBuilder.Entity<Employee>()
 
 **示例 4：定义一对一关系**
 
-```Csharp
+```csharp
 modelBuilder.Entity<Employee>()
     .HasOne(e => e.Profile)
     .WithOne(p => p.Employee)
@@ -6487,7 +6487,7 @@ modelBuilder.Entity<Employee>()
 
 **示例 5：定义一对多关系**
 
-```Csharp
+```csharp
 modelBuilder.Entity<Customer>()
     .HasMany(c => c.Orders)
     .WithOne(o => o.Customer)
@@ -6496,7 +6496,7 @@ modelBuilder.Entity<Customer>()
 
 **示例 6：配置索引与唯一约束**
 
-```Csharp
+```csharp
 modelBuilder.Entity<Employee>()
     .HasIndex(e => e.Email)
     .IsUnique(); // 设置唯一索引
@@ -6504,7 +6504,7 @@ modelBuilder.Entity<Employee>()
 
 **示例 7：设置字段为可为 null（默认 EF 会根据类型自动配置）**
 
-```Csharp
+```csharp
 modelBuilder.Entity<Employee>()
     .Property(e => e.Email)
     .IsRequired(false); // 明确设置字段可为 null
@@ -6575,7 +6575,7 @@ modelBuilder.Entity<Employee>()
 
 **示例代码总结**
 
-```Csharp
+```csharp
 public class EmployeeContext : DbContext
 {
     public DbSet<Employee> Employees { get; set; }
@@ -6615,7 +6615,7 @@ EF Core 的 Fluent API 关系配置，核心是在 OnModelCreating 方法中，�
 
 Fluent API 的关系配置都在 DbContext 的 OnModelCreating() 方法里，基本模式是：
 
-```Csharp
+```csharp
 HasXXX(...).WithYYY(...).HasForeignKey(...).IsRequired()...
 ```
 
@@ -6635,7 +6635,7 @@ HasXXX(...).WithYYY(...).HasForeignKey(...).IsRequired()...
 
 **场景：** 一个 User 有多个 Order。
 
-```Csharp
+```csharp
 // 方式一：从“多”端（Order）开始配置（推荐）
 modelBuilder.Entity<Order>()
     .HasOne(o => o.User)          // Order 拥有一个 User
@@ -6663,7 +6663,7 @@ modelBuilder.Entity<User>()
 
 **场景：** 一个 User 对应一个 Profile。
 
-```Csharp
+```csharp
 modelBuilder.Entity<User>()
     .HasOne(u => u.Profile)           // User 拥有一个 Profile
     .WithOne(p => p.User)             // Profile 拥有一个 User
@@ -6684,7 +6684,7 @@ EF Core 5 及以上版本原生支持多对多关系，无需手动创建连接�
 
 1. 简单配置（自动生成连接表）
 
-```Csharp
+```csharp
 modelBuilder.Entity<Student>()
     .HasMany(s => s.Courses)
     .WithMany(c => c.Students);
@@ -6696,7 +6696,7 @@ EF Core 会自动创建一个名为 StudentCourse 的连接表，包含 Students
 
 如果需要指定表名、列名或添加额外属性，可以使用 UsingEntity。
 
-```Csharp
+```csharp
 modelBuilder.Entity<Student>()
     .HasMany(s => s.Courses)
     .WithMany(c => c.Students)
@@ -6723,7 +6723,7 @@ UsingEntity 提供了丰富的重载，用于配置连接表的各个方面。
 
 **示例：** 禁止级联删除，改为限制删除。
 
-```Csharp
+```csharp
 modelBuilder.Entity<Department>()
     .HasOne(d => d.Administrator)
     .WithMany()
@@ -6734,7 +6734,7 @@ modelBuilder.Entity<Department>()
 
 - **自引用关系：** 配置指向同一实体的导航属性。例如，Category 的父子结构。
 
-```Csharp
+```csharp
 modelBuilder.Entity<Category>()
     .HasOne(c => c.Parent)
     .WithMany(c => c.Children)
@@ -6815,7 +6815,7 @@ Rotativa 在运行时，会调用 wkhtmltopdf.exe（Windows）或对应的二进
 
 **在Program主程序中配置**
 
-```Csharp
+```csharp
 Rotativa.AspNetCore.RotativaConfiguration.Setup(builder.Environment.WebRootPath, "Rotativa");
 ```
 
@@ -6833,7 +6833,7 @@ Rotativa 底层依赖 wkhtmltopdf 渲染页面。当它处理相对路径（如 
 
 如果你使用的是传统的 ASP.NET MVC，可以通过 Server.MapPath 将虚拟路径转换为服务器上的物理绝对路径。这是社区中验证过能有效解决服务器端样式丢失的方法。
 
-```Csharp
+```csharp
 <link href="@Server.MapPath("~/Content/bootstrap.min.css")" rel="stylesheet" />
 ```
 
@@ -6843,7 +6843,7 @@ Rotativa 底层依赖 wkhtmltopdf 渲染页面。当它处理相对路径（如 
 
 如果物理路径不方便，或者你使用的是 ASP.NET Core，另一种可靠的方式是在 <link> 标签中构造完整的绝对 URL。
 
-```Csharp
+```csharp
 <link href="@($"{Context.Request.Scheme}://{Context.Request.Host}/css/site.css")" rel="stylesheet" />
 ```
 
@@ -6904,7 +6904,7 @@ Rotativa 底层依赖 wkhtmltopdf 渲染页面。当它处理相对路径（如 
 
 #### 14.9.1.4 控制器调用方法
 
-```Csharp
+```csharp
 [Route("[controller]")]
 public class PersonsController : Controller
 {
@@ -6946,7 +6946,7 @@ dotnet package add CsvHelper --version 27.2.1
 
 - **定义接口**
 
-```Csharp
+```csharp
 /// <summary>
 /// Returns a MemoryStream containing all persons in CSV format
 /// </summary>
@@ -6960,7 +6960,7 @@ Task<MemoryStream> GetPersonsCSV();
 
 ![2026-11-10-23-20-54](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-10-23-20-54.png)
 
-```Csharp
+```csharp
 public async Task<MemoryStream> GetPersonsCSV()
 {
     MemoryStream memoryStream = new MemoryStream();
@@ -6986,7 +6986,7 @@ public async Task<MemoryStream> GetPersonsCSV()
 
 ![2026-11-10-23-21-05](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-10-23-21-05.png)
 
-```Csharp
+```csharp
 public async Task<MemoryStream> GetPersonsCSV()
 {
     MemoryStream memoryStream = new MemoryStream();
@@ -7038,7 +7038,7 @@ public async Task<MemoryStream> GetPersonsCSV()
 
 #### 14.9.2.3 控制器调用方法
 
-```Csharp
+```csharp
 [Route("[controller]")]
 public class PersonsController : Controller
 {
@@ -7080,7 +7080,7 @@ EPPlus 8 在商业场景下需要设置许可证。自 5 版本起，使用时�
 
 配置方式变为使用 License 静态属性，且非商业使用需声明身份：
 
-```Csharp
+```csharp
 
 // 商业用途：填入购买的密钥
 ExcelPackage.License.SetCommercial("你的商业许可证密钥");
@@ -7097,7 +7097,7 @@ ExcelPackage.License.SetNonCommercialPersonal("你的名字");
 
 配置方式为简单的枚举值：
 
-```Csharp
+```csharp
 ExcelPackage.LicenseContext = LicenseContext.Commercial; // 商业
 // 或
 ExcelPackage.LicenseContext = LicenseContext.NonCommercial; // 非商业
@@ -7136,7 +7136,7 @@ This might be the easiest way of configuring this. Just as above, set the variab
 
 - **定义接口**
 
-```Csharp
+```csharp
 /// <summary>
 /// Returns persons data in Excel format as a MemoryStream
 /// </summary>
@@ -7146,7 +7146,7 @@ Task<MemoryStream> GetPersonsExcel();
 
 - **实现接口**
 
-```Csharp
+```csharp
 public async Task<MemoryStream> GetPersonsExcel()
 {
     MemoryStream memoryStream = new MemoryStream();
@@ -7206,7 +7206,7 @@ public async Task<MemoryStream> GetPersonsExcel()
 
 #### 14.9.3.4 控制器调用方法
 
-```Csharp
+```csharp
 [Route("[controller]")]
 public class PersonsController : Controller
 {
@@ -7244,7 +7244,7 @@ dotnet package add EPPlus --version 8.7.2
 
 此处，接口参数IFormFile来自于NuGet包Microsoft.AspNetCore.Http。
 
-```Csharp
+```csharp
 /// <summary>
 /// Uploads countries from an excel file.
 /// </summary>
@@ -7257,7 +7257,7 @@ Task<int> UploadCountriesFromExcelFile(IFormFile file);
 
 此处，使用ExcelPackage需要安装NuGet包EPPlus。
 
-```Csharp
+```csharp
 public async Task<int> UploadCountriesFromExcelFile(IFormFile file)
 {
     MemoryStream memoryStream = new MemoryStream();
@@ -7293,7 +7293,7 @@ public async Task<int> UploadCountriesFromExcelFile(IFormFile file)
 
 ### 14.10.3 控制器调用方法
 
-```Csharp
+```csharp
 using Microsoft.AspNetCore.Mvc;
 using ServiceContracts;
 
@@ -7422,7 +7422,7 @@ namespace CRUDExample.Controllers
 
 **示例代码**
 
-```Csharp
+```csharp
 
 using System;
 using System.Collections.Generic;
@@ -7481,7 +7481,7 @@ AutoFixture是一个第三方库或包，它能轻松创建模型对象并在其
 
 **手动创建模型对象的示例代码**
 
-```Csharp
+```csharp
 using Entities;
 using EntityFrameworkCoreMock;
 using Microsoft.EntityFrameworkCore;
@@ -7556,7 +7556,7 @@ namespace CRUDTest
 
 **使用AutoFixture创建模型对象的示例代码**
 
-```Csharp
+```csharp
 using Entities;
 using EntityFrameworkCoreMock;
 using Microsoft.EntityFrameworkCore;
@@ -7698,7 +7698,7 @@ namespace CRUDTest
 
 1. 定义仓储接口
 
-```Csharp
+```csharp
 using Entities;
 
 namespace RepositoryContracts
@@ -7716,7 +7716,7 @@ namespace RepositoryContracts
 
 2. 实现仓储接口（使用 EF Core）
 
-```Csharp
+```csharp
 using RepositoryContracts;
 using Microsoft.EntityFrameworkCore;
 using Entities;
@@ -7759,7 +7759,7 @@ namespace Repository
 
 3. 在业务类中使用仓储接口
 
-```Csharp
+```csharp
 using ServiceContracts;
 using ServiceContracts.DTO;
 using Entities;
@@ -7903,7 +7903,7 @@ namespace Services
 
 1. 注册仓储接口
 
-```Csharp
+```csharp
 using ServiceContracts;
 using Services;
 using Microsoft.EntityFrameworkCore;
@@ -7944,7 +7944,7 @@ app.Run();
 
 2. 在单元测试中模拟仓储
 
-```Csharp
+```csharp
 using Entities;
 using ServiceContracts;
 using ServiceContracts.DTO;
@@ -8442,7 +8442,7 @@ namespace CRUDTest
 - 单元测试优化：便于 mock 数据访问层，确保测试独立性
 - 支持依赖注入：仓储接口可在 Startup 中注册，通过 DI 注入业务层
 
-```Csharp
+```csharp
 // Startup.cs 或 Program.cs 中注册仓储
 services.AddScoped<IProductRepository, ProductRepository>();
 ```
@@ -8465,7 +8465,7 @@ services.AddScoped<IProductRepository, ProductRepository>();
 
 **控制器单元测试示例代码**
 
-```Csharp
+```csharp
 using AutoFixture;
 using CRUDExample.Controllers;
 using FluentAssertions;
@@ -8584,7 +8584,7 @@ namespace CRUDTest
 
 1. 改造Program类为分部类
 
-```Csharp
+```csharp
 using ServiceContracts;
 using Services;
 using Microsoft.EntityFrameworkCore;
@@ -8682,7 +8682,7 @@ cd 测试项目路径
 dotnet package add Microsoft.AspNetCore.Mvc.Testing --version 10.0.14
 ```
 
-```Csharp
+```csharp
 using Entities;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -8726,7 +8726,7 @@ cd 测试项目路径
 dotnet package add Microsoft.EntityFrameworkCore.InMemory --version 10.0.14
 ```
 
-```Csharp
+```csharp
 using Entities;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -8766,7 +8766,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
 使用XUnit中的IClassFixture基于CustomWebApplicationFactory创建CustomWebApplicationFactory对象。总体而言，一旦集成测试开始，它会自动创建CustomWebApplicationFactory的新对象，我们在集成测试的构造函数中接收并使用其CreateClient方法创建HTTP客户端对象。当调用CreateClient方法时，作为ASP.NET Core内置功能的一部分，它会调用CustomWebApplicationFactory中编写的ConfigureWebHost()方法，因此它执行完整program.cs文件中的代码（连接CustomWebApplicationFactory和Program的方法就在创建CustomWebApplicationFactory类时将Program作为泛型参数传递给其基类WebApplicationFactory），如此一来，在Program类中创建的所有服务和请求管道都完全可用。
 
-```Csharp
+```csharp
 using System.Net.Http;
 using FluentAssertions;
 using Microsoft.IdentityModel.Tokens;
@@ -8794,7 +8794,7 @@ dotnet package add Fizzler --version 1.3.0
 dotnet package add Fizzler.Systems.HtmlAgilityPack --version 1.2.1
 ```
 
-```Csharp
+```csharp
 using System.Net;
 using System.Net.Http;
 using FluentAssertions;
@@ -8844,13 +8844,16 @@ public class PersonsControllerIntegrationTest : IClassFixture<CustomWebApplicati
 
 日志记录是实时记录运行时操作的过程，帮助我们理解应用程序的故障和性能瓶颈。
 
-在 ASP.NET Core 中，日志记录（Logging） 是一个非常重要的机制，用于跟踪应用运行时发生的各种事件、错误、警告、信息等，以便于调试、监控和维护应用程序。ASP.NET Core 提供了一个统一的、可扩展的日志框架，支持多种日志提供者（如控制台、文件、Serilog、Application Insights 等），可以灵活地配置日志的层级、格式、输出位置等信息。
 
 ![2026-11-28-17-38-09](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-17-38-09.png)
 
 ![2026-11-28-19-30-53](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-19-30-53.png)
 
-## 16.1 日志记录的作用
+## 16.1 日志记录基础
+
+在 ASP.NET Core 中，日志记录（Logging） 是一个非常重要的机制，用于跟踪应用运行时发生的各种事件、错误、警告、信息等，以便于调试、监控和维护应用程序。ASP.NET Core 提供了一个统一的、可扩展的日志框架，支持多种日志提供者（如控制台、文件、Serilog、Application Insights 等），可以灵活地配置日志的层级、格式、输出位置等信息。
+
+### 16.1.1 日志记录的作用
 
 | 作用 | 说明 |
 |--------|--------|
@@ -8860,7 +8863,7 @@ public class PersonsControllerIntegrationTest : IClassFixture<CustomWebApplicati
 | **性能分析** | 通过日志查看一些耗时操作，优化系统性能 |
 | **分级别日志** | 支持 `Debug`、`Information`、`Warning`、`Error`、`Critical` 等多个日志级别，便于过滤和处理不同重要程度的信息 |
 
-## 16.2 ASP.NET Core 日志记录的特点
+### 16.1.2 ASP.NET Core 日志记录的特点
 
 1. **支持多种日志提供者（ILoggerProvider）**
 
@@ -8872,7 +8875,7 @@ public class PersonsControllerIntegrationTest : IClassFixture<CustomWebApplicati
 
 *在Program主程序中配置日志提供者*
 
-```Csharp
+```csharp
 // Logging
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -8899,7 +8902,7 @@ Trace, Debug, Information, Warning, Error, Critical
 
 可集成不同的日志记录系统（如 Serilog、NLog、Log4Net 等）
 
-## 16.3 日志记录的基本原理
+### 16.1.3 日志记录的基本原理
 
 1. **日志系统架构**
 
@@ -8916,13 +8919,13 @@ ILoggerFactory
 - 在运行过程中，使用 ILogger 完成日志记录
 - 应用程序关闭时，可以清理日志
 
-## 16.3 如何使用日志记录
+### 16.1.4 如何使用日志记录
 
 1. **在控制器中使用 ILogger**
 
 ![2026-11-28-20-35-31](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-20-35-31.png)
 
-```Csharp
+```csharp
 public class HomeController : Controller
 {
     private readonly ILogger<HomeController> _logger;
@@ -8955,7 +8958,7 @@ public class HomeController : Controller
 
 ![2026-11-28-18-51-48](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-18-51-48.png)
 
-```Csharp
+```csharp
 _logger.LogTrace("This is a trace message");
 _logger.LogDebug("This is a debug message");
 _logger.LogInformation("This is an information message");
@@ -8964,11 +8967,11 @@ _logger.LogError("This is an error message");
 _logger.LogCritical("This is a critical message");
 ```
 
-## 16.5 日志记录的配置（通过 appsettings.json）
+### 16.1.5 日志记录的配置（通过 appsettings.json）
 
 ![2026-11-28-19-05-33](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-19-05-33.png)
 
-```Json
+```json
 {
   "Logging": {
     "LogLevel": {
@@ -9004,7 +9007,7 @@ _logger.LogCritical("This is a critical message");
 
 **针对特定环境（比如开发环境，通过 appsettings.Development.json）的特定日志提供程序（如EventLog）设置日志级别：**
 
-```Csharp
+```csharp
 {
   "Logging": {
     "LogLevel": {
@@ -9024,7 +9027,7 @@ _logger.LogCritical("This is a critical message");
 
 > 注意：在Windows系统的事件日志（EventLog）中，没有单独的Critical日志类别，Error日志和Critical日志都显示为Error日志。
 
-## 16.6 日志记录在 ASP.NET Core 中的默认行为
+### 16.1.6 日志记录在 ASP.NET Core 中的默认行为
 
 1. **会记录 MVC 的生命周期事件**
 
@@ -9036,7 +9039,7 @@ _logger.LogCritical("This is a critical message");
 
 3. **日志的结构化输出（Structured Logging）**
 
-```Csharp
+```csharp
 _logger.LogInformation("User {User} accessed {Controller} action.", "John", "Home");
 ```
 
@@ -9046,73 +9049,9 @@ _logger.LogInformation("User {User} accessed {Controller} action.", "John", "Hom
 [2025-04-25 15:00:00.000] Information: User John accessed Home controller action.
 ```
 
+## 16.2 日志记录扩展
 
-## 16.7 HTTP日志记录 HTTP Logging
-
-HTTP Logging 是在HTTP请求和响应实时发生时立即记录其详细信息的过程。HTTP日志记录是ASP.NET Core的内置功能。
-
-![2026-11-28-22-01-29](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-01-29.png)
-
-### 16.7.1 启用HTTP日志记录
-
-1. **添加HttpLogging中间件**
-
-```Csharp
-builder.Services.AddHttpLogging();
-var app = builder.Build();
-app.UseHttpLogging();
-```
-
-2. **在开发环境中配置最小日志级别**
-
-```Json
-{
-  "Logging": {
-    "LogLevel": {
-      "Default": "Debug",
-      "Microsoft.AspNetCore": "Information"
-    },
-    "EventLog": {
-      "LogLevel": {
-        "Default": "Debug"
-      }
-    }
-  }
-}
-```
-
-### 16.7.2 HTTP日志选项
-
-默认情况下，HTTP Logging会记录请求和响应的所有详细信息（包括请求属性、响应属性、请求头和响应头），除请求休和响应体之外（尝试在日志中记录请求体和响应体，会对服务器性能产生负面影响，因此不建议记录）。
-
-**常见HTTP日志记录字段**
-
-![2026-11-28-22-23-43](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-23-43.png)
-
-![2026-11-28-22-27-53](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-27-53.png)
-
-**配置HTTP日志记录字段**
-
-```Csharp
-builder.Services.AddHttpLogging(options =>
-{
-    options.LoggingFields = Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestProperties | Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.ResponsePropertiesAndHeaders;
-});
-```
-
-## 16.8 Serilog 基础
-
-![2026-11-28-22-57-28](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-57-28.png)
-
-Serilog是一个用于ASP.NET Core的结构化日志记录库。支持多种日志目标，称为“接收器”--包括Console、Azure、DataDog、ElasticSearch、 Amazon CloudWatch、 Email和Seq。
-
-**安装Serilog包**
-
-```powershell
-Install-Package Serilog -ProjectName CRUDExample -Version 2.11.0
-```
-
-## 16.9 日志记录的进阶用法
+### 16.2.1 日志记录的进阶用法
 
 1. **自定义日志提供者（ILoggerProvider）**
 
@@ -9122,7 +9061,7 @@ Install-Package Serilog -ProjectName CRUDExample -Version 2.11.0
 
 2. **使用中间件记录日志**
 
-```Csharp
+```csharp
 app.Use(async (context, next) =>
 {
     _logger.LogInformation("Request received: {Method} {Path}", context.Request.Method, context.Request.Path);
@@ -9132,7 +9071,7 @@ app.Use(async (context, next) =>
 
 3. **使用依赖注入进行注册**
 
-```Csharp
+```csharp
 // Startup.cs
 services.AddControllers();
 services.AddLogging(config => {
@@ -9140,7 +9079,7 @@ services.AddLogging(config => {
 });
 ```
 
-## 16.10 日志记录的性能优化
+### 16.2.2 日志记录的性能优化
 
 | 方法 | 说明 |
 |--------|--------|
@@ -9149,7 +9088,7 @@ services.AddLogging(config => {
 | **结合性能分析工具** | 时间戳和请求信息可以用于分析性能瓶颈 |
 | **使用日志上下文（Scope）** | 通过 `LoggerFactory.CreateScope()` 记录请求上下文 |
 
-## 16.11 日志记录与调试工具结合使用
+### 16.2.3 日志记录与调试工具结合使用
 
 **哪些调试工具与日志强关联？**
 
@@ -9161,7 +9100,7 @@ services.AddLogging(config => {
 
 - Visual Studio 的 Debug 日志窗口：显示从 Debug 提供者写入的日志
 
-## 16.12 日志记录的最佳实践
+### 16.2.4 日志记录的最佳实践
 
 1. **在关键路径上记录信息**
 例如：API 请求开始、数据访问方法调用、核心业务逻辑处理、异常捕获位置、服务调用前后等
@@ -9175,11 +9114,11 @@ services.AddLogging(config => {
 4. **在测试环境中开启最低日志级别**
 避免日志过载，便于调试和维护
 
-## 16.13 日志记录与异常处理结合
+### 16.2.5 日志记录与异常处理结合
 
  **在异常处理中间件中记录日志**
 
- ```Csharp
+ ```csharp
  app.Use(async (context, next) =>
 {
     try
@@ -9193,11 +9132,11 @@ services.AddLogging(config => {
 });
 ```
 
-## 16.14 日志记录的封装建议（常见做法）
+### 16.2.6 日志记录的封装建议（常见做法）
 
 **封装日志在服务中**
 
-```Csharp
+```csharp
 public class ProductService
 {
     private readonly ILogger<ProductService> _logger;
@@ -9215,7 +9154,860 @@ public class ProductService
 }
 ```
 
-## 16.15 日志记录总结
+## 16.3 HTTP日志记录 HTTP Logging
 
-ASP.NET Core 的日志记录机制是一种灵活、可扩展、结构化的解决方案，不仅能帮助开发者调试和维护系统，还能实现统一的日志处理、多通道输出和性能优化。
+HTTP Logging 是在HTTP请求和响应实时发生时立即记录其详细信息的过程。HTTP日志记录是ASP.NET Core的内置功能。
 
+![2026-11-28-22-01-29](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-01-29.png)
+
+### 16.3.1 启用HTTP日志记录
+
+1. **添加HttpLogging中间件**
+
+```csharp
+builder.Services.AddHttpLogging();
+var app = builder.Build();
+app.UseHttpLogging();
+```
+
+2. **在开发环境中配置最小日志级别**
+
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Debug",
+      "Microsoft.AspNetCore": "Information"
+    },
+    "EventLog": {
+      "LogLevel": {
+        "Default": "Debug"
+      }
+    }
+  }
+}
+```
+
+### 16.3.2 HTTP日志选项
+
+默认情况下，HTTP Logging会记录请求和响应的所有详细信息（包括请求属性、响应属性、请求头和响应头），除请求休和响应体之外（尝试在日志中记录请求体和响应体，会对服务器性能产生负面影响，因此不建议记录）。
+
+**常见HTTP日志记录字段**
+
+![2026-11-28-22-23-43](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-23-43.png)
+
+![2026-11-28-22-27-53](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-27-53.png)
+
+**配置HTTP日志记录字段**
+
+```csharp
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields = Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestProperties | Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.ResponsePropertiesAndHeaders;
+});
+```
+
+## 16.4 Serilog 
+
+![2026-11-28-22-57-28](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-28-22-57-28.png)
+
+Serilog是一个用于ASP.NET Core的结构化日志记录库。支持多种日志目标，称为“接收器”--包括Console、Azure、DataDog、ElasticSearch、 Amazon CloudWatch、 Email和Seq。
+
+### 16.4.1 Serilog Configuration
+
+在 ASP.NET Core 项目中集成 Serilog，核心是采用**两阶段初始化**模式，并结合 `appsettings.json` 进行配置。这样做既能捕获应用启动时的早期异常，又能实现生产环境所需的灵活、结构化日志记录。
+
+#### 📦 第1步：安装必要的 NuGet 包
+
+根据输出需求，安装以下核心包：`Serilog.AspNetCore` 是集成关键；`Serilog.Settings.Configuration` 用于从配置文件读取设置；`Serilog.Sinks.Console`和`Serilog.Sinks.File`是两种输入方案。
+
+```bash
+dotnet package add Serilog.AspNetCore
+dotnet package add Serilog.Settings.Configuration
+dotnet package add Serilog.Sinks.Console
+dotnet package add Serilog.Sinks.File
+```
+
+#### ⚙️ 第2步：在 `Program.cs` 中实现两阶段初始化
+
+这种模式能确保即使在 `builder.Build()` 之前发生错误（如配置错误），也有日志记录器可以捕获并记录。
+
+```csharp
+using Serilog;
+
+// 阶段 1：引导 Logger，用于捕获 Host 构建前的启动异常
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning) // 减少框架噪音
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .CreateBootstrapLogger(); 
+
+try
+{
+    Log.Information("Starting web application");
+
+    var builder = WebApplication.CreateBuilder(args);
+
+    // 阶段 2：接入完整 Logger，从 appsettings.json 和 DI 读取配置
+    builder.Host.UseSerilog((context, services, configuration) => configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext());
+
+    builder.Services.AddControllers();
+
+    var app = builder.Build();
+
+    // 启用结构化 HTTP 请求日志中间件（建议放在 UseRouting 之前）
+    app.UseSerilogRequestLogging(); 
+    
+    app.UseRouting();
+    app.UseAuthorization();
+    app.MapControllers();
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+    return 1; // 返回非零退出码表示异常终止
+}
+finally
+{
+    // 确保所有缓冲的日志在进程退出前被写入 Sink
+    await Log.CloseAndFlushAsync(); 
+}
+return 0;
+```
+
+#### 📄 第3步：在 `appsettings.json` 中配置 Serilog
+
+将具体的日志级别、输出目标和格式等细节移到配置文件中，便于在不同环境（开发、生产）下调整。
+
+![2026-11-29-19-08-59](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-19-08-59.png)
+
+```json
+{
+  "Serilog": {
+    "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File" ],
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "Microsoft.AspNetCore": "Warning",
+        "System": "Warning"
+      }
+    },
+    "WriteTo": [
+      {
+        "Name": "Console",
+        "Args": {
+          "outputTemplate": "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "File",
+        "Args": {
+          "path": "logs/app-.log",
+          "rollingInterval": "Day",
+          "retainedFileCountLimit": 7,
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      }
+    ],
+    "Enrich": [ "FromLogContext", "WithMachineName", "WithThreadId" ]
+  }
+}
+```
+
+#### 💡 关键要点与最佳实践
+
+*   **过滤框架噪音**：通过 `MinimumLevel.Override` 将 `Microsoft` 和 `System` 等命名空间的日志级别设为 `Warning`，可以避免大量 Info 级别的框架日志淹没你自己的业务日志。
+*   **务必刷新日志**：在 `finally` 块中调用 `Log.CloseAndFlushAsync()`（或同步的 `CloseAndFlush()`）至关重要，否则程序退出时缓冲区中的日志可能丢失。
+*   **中间件位置**：`app.UseSerilogRequestLogging()` 应放置在 `UseRouting()` 之前，以确保它能捕获所有请求的完整生命周期信息。
+*   **在生产环境考虑使用 Seq**：如果后续需要强大的日志搜索和仪表板功能，可以额外安装 `Serilog.Sinks.Seq`，并在 `appsettings.json` 的 `WriteTo` 数组中添加对 Seq 的配置。
+
+### 16.4.2 Serilog File Sink
+
+Serilog File Sink 指定日志必须存储在文件中。
+
+![2026-11-29-19-39-50](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-19-39-50.png)
+
+![2026-11-29-20-12-00](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-20-12-00.png)
+
+#### 16.4.2.1 Serilog File Sink 配置选项
+
+Serilog File Sink 的核心配置围绕**文件滚动**、**保留清理**和**写入控制**展开。默认情况下，单文件上限为 1GB，最多保留 31 个文件。以下按类别说明主要参数。
+
+1. 滚动与文件生成
+
+- **`path`**：日志文件路径。若设置了 `rollingInterval`，日期后缀会自动插入文件名与扩展名之间，无需手动在路径中写 `{Date}`。
+- **`rollingInterval`**：按时间滚动，取值包括 `Infinite`（不滚动）、`Day`、`Hour`、`Month` 等。例如设为 `Day`，会生成 `log20250101.txt` 形式的文件。
+- **`rollOnFileSizeLimit`**：布尔值，默认 `false`。设为 `true` 后，文件达到 `fileSizeLimitBytes` 时自动创建新文件，命名如 `log_001.txt`。若同时设置时间滚动，两种策略会共同生效。
+- **`fileSizeLimitBytes`**：单文件大小上限，默认 **1GB**。达到上限后，若未开启 `rollOnFileSizeLimit`，后续事件将被丢弃。设为 `null` 可取消限制。
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `path` | string | — | 日志文件路径。设置 `rollingInterval` 后日期后缀自动插入文件名与扩展名之间，无需手动写 `{Date}` |
+| `rollingInterval` | enum | `Infinite` | 按时间滚动，取值含 `Infinite`、`Day`、`Hour`、`Month` 等 |
+| `rollOnFileSizeLimit` | bool | `false` | 设为 `true` 时，文件达到 `fileSizeLimitBytes` 自动创建新文件（如 `log_001.txt`）；与时间滚动可共同生效 |
+| `fileSizeLimitBytes` | long? | `1GB` | 单文件大小上限。达到上限且未开启 `rollOnFileSizeLimit` 时后续事件被丢弃；设为 `null` 取消限制 |
+
+2. 保留与清理
+
+- **`retainedFileCountLimit`**：保留的滚动文件数量上限，默认 **31**。超出后自动删除最旧的文件。设为 `null` 可取消数量限制。
+- **`retainedFileTimeLimit`**：按时间保留文件，需要 Serilog.Sinks.File **v5.1.0** 及以上版本。仅对已滚动的文件生效。当与 `retainedFileCountLimit` 同时设置时，文件必须**同时满足**两个条件才会被保留。
+
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `retainedFileCountLimit` | int? | `31` | 保留的滚动文件数量上限，超出后删除最旧文件；设为 `null` 取消数量限制 |
+| `retainedFileTimeLimit` | TimeSpan? | — | 按时间保留文件，需 Serilog.Sinks.File v5.1.0+；仅对已滚动文件生效；与数量限制同时设置时须**同时满足**才保留 |
+
+3. 写入行为与格式
+
+- **`shared`**：布尔值，默认 `false`。设为 `true` 允许多个进程同时写入同一日志文件。
+- **`buffered`**：布尔值，默认 `false`。设为 `true` 可启用缓冲写入以提升性能，但崩溃时可能丢失缓冲区数据。
+- **`outputTemplate`**：控制文本输出格式。默认模板为 `{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}`。
+- **JSON 格式化**：可通过传入 `ITextFormatter`（如 `CompactJsonFormatter`）将事件以 JSON 格式写入。
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `shared` | bool | `false` | 设为 `true` 允许多进程同时写入同一日志文件 |
+| `buffered` | bool | `false` | 设为 `true` 启用缓冲写入以提升性能，但崩溃时可能丢失缓冲区数据 |
+| `outputTemplate` | string | `{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}` | 控制文本输出格式 |
+| JSON 格式化 | `ITextFormatter` | — | 传入 `CompactJsonFormatter` 等将事件以 JSON 格式写入 |
+
+4. 配置方式
+
+支持代码配置（`WriteTo.File(...)`）、`appsettings.json` 的 `Serilog.WriteTo` 节点，以及 XML `<appSettings>`（需配合 Serilog.Settings.AppSettings 包）。
+
+| 方式 | 说明 |
+|---|---|
+| 代码配置 | `WriteTo.File(...)` |
+| `appsettings.json` | 通过 `Serilog.WriteTo` 节点配置 |
+| XML `<appSettings>` | 需配合 Serilog.Settings.AppSettings 包 |
+
+> **补充**：若需按审计场景使用，可通过 `AuditTo.File()` 写入，但审计模式支持的配置子集有限。
+
+#### 16.4.2.2 Serilog File Sink 配置示例
+
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "ConnectionStrings": {
+    "DefaultConnection": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=PersonsDatabase;Integrated Security=True;Connect Timeout=30;Encrypt=True;Trust Server Certificate=False;Application Intent=ReadWrite;Multi Subnet Failover=False;Command Timeout=30"
+  },
+  "EPPlus": {
+    "ExcelPackage": {
+      "LicenseContext": "NonCommercial"
+    }
+  },
+    "Serilog": {
+    "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File" ],
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "Microsoft.AspNetCore": "Warning",
+        "System": "Warning"
+      }
+    },
+    "WriteTo": [
+      {
+        "Name": "Console",
+        "Args": {
+          "outputTemplate": "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "File",
+        "Args": {
+          "path": "logs/app-.log",
+          "rollingInterval": "Day",
+          "retainedFileCountLimit": 7,
+          "fileSizeLimitBytes": 10485760,
+          "rollOnFileSizeLimit": true,
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      }
+    ],
+    "Enrich": [ "FromLogContext", "WithMachineName", "WithThreadId" ]
+  }
+}
+
+```
+
+### 16.4.3 Serilog MSSqlServer Sink
+
+Serilog不仅支持文件作为Sinks，还支持多种数据库。
+
+![2026-11-29-20-21-11](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-20-21-11.png)
+
+#### 16.4.3.1 安装NuGet包
+
+```bash
+dotnet package add Serilog.Sinks.MSSqlServer
+```
+
+#### 16.4.3.2 Serilog MSSqlServer Sink 配置选项
+
+Serilog MSSqlServer Sink 的配置主要分为**连接与表结构**、**批量写入行为**、**标准列定制**以及**自定义列**几个方面。以下是按类别整理的核心配置选项。
+
+1. 连接与表结构
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `connectionString` | string | SQL Server 连接字符串。注意：从 v6.0.0 起，若数据库未启用加密，需显式添加 `Encrypt=False`，否则连接会失败。 |
+| `TableName` | string | 日志表名称，定义在 `MSSqlServerSinkOptions` 中。 |
+| `SchemaName` | string | 表所属的架构名（如 `dbo`）。 |
+| `AutoCreateSqlTable` | bool | 设为 `true` 时，若目标表不存在则自动创建。 |
+
+2. 批量写入行为（`MSSqlServerSinkOptions`）
+
+MSSqlServer Sink 默认采用异步批量提交，而非逐条写入。这对于高吞吐场景很重要，但也意味着日志不会立即出现在数据库中。
+
+| 参数 | 说明 |
+|---|---|
+| `BatchPostingLimit` | 一个批次中最多包含的日志事件数。默认值较大（如 1000），测试或低流量场景可调小以降低延迟。 |
+| `BatchPeriod` | 批量提交的时间间隔上限。即使未达到 `BatchPostingLimit`，超过该时间也会触发写入。 |
+| `EagerlyEmitFirstEvent` | 控制是否尽早发出第一个事件，有助于在启动阶段快速看到日志。 |
+
+> **注意**：审计模式（`AuditTo.MSSqlServer`）会忽略 `BatchPostingLimit` 和 `BatchPeriod`，因为审计日志要求立即写入。
+
+3. 标准列定制（`ColumnOptions.Store`）
+
+Sink 默认包含 `Id`、`Message`、`MessageTemplate`、`Level`、`TimeStamp`、`Exception`、`Properties` 等标准列。你可以通过 `Store` 集合移除不需要的列，或添加默认未启用的列（如 `LogEvent`、`TraceId`、`SpanId`）。
+
+各标准列的主要可配置属性：
+
+| 列名 | 关键配置 | 说明 |
+|---|---|---|
+| `Id` | `DataType` | 默认为 `int`，可改为 `BigInt`（对应 C# `long`）以支持超大表。 |
+| `Message` | `DataLength` | 默认为 `nvarchar(max)`。设为具体数值时，超长消息会被**截断**。 |
+| `Level` | `StoreAsEnum` | 设为 `true` 时，以 `tinyint` 存储枚举整数值，而非字符串。 |
+| `TimeStamp` | `ConvertToUtc` | 设为 `true` 时，时间戳会转换为 UTC 存储，丢弃原始时区信息。 |
+| `Properties` | `DataType` | 可设为 `xml` 以利用 SQL Server 的 XML 索引提升查询性能（但有 CPU 开销）。 |
+
+4. 自定义列（`AdditionalColumns`）
+
+若需将特定的 Serilog 属性（如 `CorrelationId`、`RequestPath`）存入独立列，通过 `AdditionalColumns` 集合配置。每个 `SqlColumn` 通常需要指定：
+
+| 属性 | 说明 |
+|---|---|
+| `ColumnName` | 数据库中的列名。 |
+| `PropertyName` | 对应 Serilog 日志事件中的属性名。若省略，默认使用 `ColumnName`。 |
+| `DataType` | SQL 数据类型（如 `SqlDbType.NVarChar`）。 |
+| `DataLength` | 字符类型列的长度限制。 |
+
+5. 重要注意事项
+
+**`logEventFormatter` 与 `columnOptions` 互斥**：如果在配置中同时传入了 `logEventFormatter` 和 `columnOptions`，Sink 会忽略所有列配置，仅将格式化后的 JSON 整体写入一个列中。若需要保留自定义列，请勿传入 `logEventFormatter`。
+
+**数据截断风险**：批量写入使用 `SqlBulkCopy`，若批次中某一行数据因超长等原因失败，**整个批次都可能被丢弃**。建议对 `Message` 等列设置合理的 `DataLength` 或在写入前确保数据符合表结构。
+
+#### 16.4.3.3 Serilog MSSqlServer Sink 配置示例
+
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "ConnectionStrings": {
+    "DefaultConnection": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=PersonsDatabase;Integrated Security=True;Connect Timeout=30;Encrypt=True;Trust Server Certificate=False;Application Intent=ReadWrite;Multi Subnet Failover=False;Command Timeout=30"
+  },
+  "EPPlus": {
+    "ExcelPackage": {
+      "LicenseContext": "NonCommercial"
+    }
+  },
+    "Serilog": {
+    "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File", "Serilog.Sinks.MSSqlServer" ],
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "Microsoft.AspNetCore": "Warning",
+        "System": "Warning"
+      }
+    },
+    "WriteTo": [
+      {
+        "Name": "Console",
+        "Args": {
+          "outputTemplate": "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "File",
+        "Args": {
+          "path": "logs/app-.log",
+          "rollingInterval": "Day",
+          "retainedFileCountLimit": 7,
+          "fileSizeLimitBytes": 10485760,
+          "rollOnFileSizeLimit": true,
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "MSSqlServer",
+        "Args": {
+          "connectionString": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=LogsDatabase;Integrated Security=True;",
+          "tableName": "LogEvents",
+          "autoCreateSqlTable": true,
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      }
+    ],
+    "Enrich": [ "FromLogContext", "WithMachineName", "WithThreadId" ]
+  }
+}
+
+```
+
+### 16.4.4 Serilog Seq Sink
+
+[Seq](https://datalust.co/seq)是用于结构化日志数据的实时搜索和NRT服务器。
+
+![2026-11-29-21-57-30](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-21-57-30.png)
+
+#### 16.4.4.1 安装Seq软件
+
+![2026-11-29-21-58-43](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-21-58-43.png)
+
+#### 16.4.4.2 安装NuGet包
+
+```bash
+dotnet package add Serilog.Sinks.Seq
+```
+
+#### 16.4.4.3 Serilog Seq Sink 配置选项
+
+Serilog.Sinks.Seq 的核心配置围绕**连接认证**、**批量发送行为**以及**动态级别控制**展开。与文本类 Sink 不同，Seq 作为结构化日志服务器，通常不需要配置 `outputTemplate`，格式化应通过 `formatter` 参数（传入 `ITextFormatter`）在特殊场景下使用。
+
+1. 连接与认证
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `serverUrl` | string | Seq 服务器的基础 URL，如 `http://localhost:5341` |
+| `apiKey` | string | 用于认证的 Seq API Key。若 Seq 服务器要求认证，则必须提供 |
+
+2. 批量发送行为
+
+Seq Sink 默认采用异步批量发送，以下参数用于控制发送节奏。短生命周期程序或对实时性要求高的场景需调小这些值。
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `batchPostingLimit` | int | 1000 | 单批次最多发送的事件数 |
+| `period` | TimeSpan | 2 秒 | 检查并发送待处理批次的时间间隔 |
+| `queueSizeLimit` | int | 100,000 | 内存中等待发送的事件队列上限，超出后新事件将被丢弃 |
+| `eventBodyLimitBytes` | long? | 262144 | 单个事件 JSON 体的字节上限，超过则丢弃该事件；设为 `null` 取消限制 |
+| `retainedInvalidPayloadsLimitBytes` | long? | — | 存储发送失败请求的磁盘空间软限制 |
+
+3. 过滤与级别控制
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `restrictedToMinimumLevel` | LogEventLevel | Sink 级别的最低过滤门槛。**若设置了 `controlLevelSwitch`，此参数会被忽略** |
+| `controlLevelSwitch` | LoggingLevelSwitch | 传入一个开关实例，Seq 服务器可通过 API Key 关联的级别动态更新它，从而远程控制日志级别。通常与 `MinimumLevel.ControlledBy()` 配合使用 |
+
+4. 其他
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `compact` | bool | 使用 `Serilog.Formatting.Compact` 定义的紧凑 JSON 格式发送事件 |
+| `messageHandler` | HttpMessageHandler | 自定义用于发送日志的 `HttpClient` 的消息处理器 |
+| `formatter` | ITextFormatter | 自定义事件序列化格式。通常不需要设置，仅用于控制发送给 Seq 的原始 JSON 结构 |
+
+5. 关键注意事项
+
+**退出前务必刷写缓冲区**：Seq Sink 的批量机制意味着日志不会立即到达服务器。控制台应用或短生命周期进程在退出前必须调用 `Log.CloseAndFlush()`，否则缓冲区中尚未发送的日志会随进程终止而丢失。
+
+**格式化配置不适用于 Seq**：与 Console 或 File Sink 不同，`outputTemplate` 对 Seq Sink 不起作用。Seq 以结构化方式存储和展示日志，若需将 `SourceContext` 等属性显示为列，应在 Seq 界面中通过“Show as column”进行视图配置，而非在 Sink 配置中指定模板。
+
+#### 16.4.4.4 Serilog Seq Sink 配置示例
+
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "ConnectionStrings": {
+    "DefaultConnection": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=PersonsDatabase;Integrated Security=True;Connect Timeout=30;Encrypt=True;Trust Server Certificate=False;Application Intent=ReadWrite;Multi Subnet Failover=False;Command Timeout=30"
+  },
+  "EPPlus": {
+    "ExcelPackage": {
+      "LicenseContext": "NonCommercial"
+    }
+  },
+    "Serilog": {
+    "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File", "Serilog.Sinks.MSSqlServer", "Serilog.Sinks.Seq" ],
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "Microsoft.AspNetCore": "Warning",
+        "System": "Warning"
+      }
+    },
+    "WriteTo": [
+      {
+        "Name": "Console",
+        "Args": {
+          "outputTemplate": "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "File",
+        "Args": {
+          "path": "logs/app-.log",
+          "rollingInterval": "Day",
+          "retainedFileCountLimit": 7,
+          "fileSizeLimitBytes": 10485760,
+          "rollOnFileSizeLimit": true,
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "MSSqlServer",
+        "Args": {
+          "connectionString": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=LogsDatabase;Integrated Security=True;",
+          "tableName": "LogEvents",
+          "autoCreateSqlTable": true,
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "Seq",
+        "Args": {
+          "serverUrl": "http://localhost:5341",
+          "apiKey": ""
+        }
+      }
+    ],
+    "Enrich": [ "FromLogContext", "WithMachineName", "WithThreadId" ]
+  }
+}
+```
+
+![2026-11-29-22-33-45](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-22-33-45.png)
+
+### 16.4.5 Serilog RequestId
+
+![2026-11-29-22-36-18](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-22-36-18.png)
+
+请求ID是为每个请求自动生成的唯一编号，这样您可以根据请求ID记录该请求的所有日志。
+
+每当ASP.NET Core接收到新请求时，它都会生成请求ID，这在内部称为跟踪标识符，Serilog会访问这些跟踪标识符，并将其称为请求ID。
+
+简而言之，我们可以在一个请求下看到多条日志，所有日志都具有相同的请求ID作为参考。当需要在日志搜索特定请求的详细信息时（如尝试调试特定请求以查找某些错误或信息），便可以基于请求ID识别相关的日志事件。
+
+![2026-11-29-22-48-55](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-22-48-55.png)
+
+### 16.4.6 Serilog Enrichers
+
+丰富器（增强器）是记录到Serilog中的额外值。
+
+![2026-11-29-22-51-21](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-22-51-21.png)
+
+#### 16.4.6.1 Serilog Enrichers 核心作用
+
+Serilog Enrichers 的核心作用是**自动为每条日志事件附加结构化的上下文属性**，从而避免在每一处日志调用中手动重复传入相同信息，让日志消息本身保持简洁，而上下文数据可供结构化查询。
+
+Enricher 会修改或添加日志事件上的属性。例如，你可以通过 Enricher 自动为每条日志加上当前线程 ID、机器名、环境名或 HTTP 请求 ID。这样，在输出模板中就可以直接引用这些属性（如 `{ThreadId}`），或者让 JSON 日志自动包含它们。
+
+#### 16.4.6.2 Serilog Enrichers 配置方式
+
+配置 Enricher 通常分为两步：**安装对应的 NuGet 包**，然后在 Logger 配置中调用 `.Enrich.With...()` 方法。
+
+1. 代码配置（Program.cs 或 LoggerConfiguration）
+
+这是在启动时直接配置的方式，最直观。
+
+```csharp
+Log.Logger = new LoggerConfiguration()
+    .Enrich.WithThreadId()          // 需要 Serilog.Enrichers.Thread 包
+    .Enrich.WithMachineName()       // 需要 Serilog.Enrichers.Environment 包
+    .Enrich.FromLogContext()        // 启用 LogContext 支持（内置）
+    .WriteTo.Console(outputTemplate: 
+        "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} <{ThreadId}>{NewLine}{Exception}")
+    .CreateLogger();
+```
+
+**关键点**：如果使用 Console 或 File 等基于输出模板的 Sink，必须确保在 `outputTemplate` 中显式包含了你想显示的属性（如 `{ThreadId}`），否则这些属性虽然存在，但不会显示在文本日志中。
+
+2. 配置文件配置（appsettings.json）
+
+在 ASP.NET Core 中，通常结合 `Serilog.Settings.Configuration` 包从 JSON 读取配置。
+
+```json
+{
+  "Serilog": {
+    "Using": [ "Serilog.Enrichers.Thread", "Serilog.Enrichers.Environment" ],
+    "Enrich": [ "FromLogContext", "WithThreadId", "WithMachineName" ],
+    "WriteTo": [
+      {
+        "Name": "Console",
+        "Args": {
+          "outputTemplate": "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} <{ThreadId}>{NewLine}{Exception}"
+        }
+      }
+    ]
+  }
+}
+```
+**关键陷阱**：在 `appsettings.json` 中配置时，**必须**在 `Using` 数组中添加对应 Enricher 所在的程序集名称（如 `"Serilog.Enrichers.Thread"`）。否则，配置系统可能无法加载这些扩展方法，导致 Enricher 静默失效，日志中不会出现预期的属性。
+
+#### 16.4.6.3 自定义 Enricher
+如果内置的 Enricher 不满足需求（例如需要注入当前登录用户的 UserId），可以实现 `ILogEventEnricher` 接口。
+
+```csharp
+public class UserIdEnricher : ILogEventEnricher
+{
+    private readonly IUserContextService _userContext;
+    // 构造函数注入服务...
+    
+    public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
+    {
+        var userId = _userContext.GetUserId();
+        if (!string.IsNullOrEmpty(userId))
+        {
+            logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty("UserId", userId));
+        }
+    }
+}
+
+// 注册配置
+builder.Host.UseSerilog((ctx, services, config) => config
+    .ReadFrom.Configuration(ctx.Configuration)
+    .Enrich.With(services.GetRequiredService<UserIdEnricher>())); // 从 DI 获取
+```
+自定义 Enricher 非常适合全局统一添加特定业务上下文，无需修改业务代码中的日志调用。
+
+#### 16.4.6.4 常见问题排查
+
+如果你配置了 Enricher 但日志里看不到效果，请依次检查：
+
+1.  **依赖包**：是否安装了对应的 NuGet 包（如 `Serilog.Enrichers.Environment`）？
+2.  **Using 声明**：JSON 配置中的 `Using` 数组是否包含了该程序集？
+3.  **输出模板**：如果你用的是 Console/File Sink，`outputTemplate` 里是否漏写了对应的属性名（如 `{MachineName}`）？
+4.  **LogContext**：如果你用的是 `LogContext.PushProperty` 或 `FromLogContext`，确保配置中调用了 `.Enrich.FromLogContext()`。
+
+#### 16.4.6.5 Serilog Enrichers 配置示例
+
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "ConnectionStrings": {
+    "DefaultConnection": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=PersonsDatabase;Integrated Security=True;Connect Timeout=30;Encrypt=True;Trust Server Certificate=False;Application Intent=ReadWrite;Multi Subnet Failover=False;Command Timeout=30"
+  },
+  "EPPlus": {
+    "ExcelPackage": {
+      "LicenseContext": "NonCommercial"
+    }
+  },
+    "Serilog": {
+      "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File", "Serilog.Sinks.MSSqlServer", "Serilog.Sinks.Seq", "Serilog.Enrichers.Thread", "Serilog.Enrichers.Environment" ],
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "Microsoft.AspNetCore": "Warning",
+        "System": "Warning"
+      }
+    },
+    "WriteTo": [
+      {
+        "Name": "Console",
+        "Args": {
+          "outputTemplate": "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {MachineName} {ThreadId} {NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "File",
+        "Args": {
+          "path": "logs/app-.log",
+          "rollingInterval": "Day",
+          "retainedFileCountLimit": 7,
+          "fileSizeLimitBytes": 10485760,
+          "rollOnFileSizeLimit": true,
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj} {MachineName} {ThreadId} {NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "MSSqlServer",
+        "Args": {
+          "connectionString": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=LogsDatabase;Integrated Security=True;",
+          "tableName": "LogEvents",
+          "autoCreateSqlTable": true,
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "Seq",
+        "Args": {
+          "serverUrl": "http://localhost:5341",
+          "apiKey": ""
+        }
+      }
+    ],
+      "Enrich": [ "FromLogContext", "WithMachineName", "WithThreadId" ]
+    }
+}
+```
+
+![2026-11-29-23-31-43](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-23-31-43.png)
+
+### 16.4.7 Serilog IDiagnosticContext
+
+Serilog IDiagnosticContext 诊断上下文是将额外属性值添加到日志上下文的另一种方法，以便这些值将被记录到Serilog中。
+
+![2026-11-29-23-41-17](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-23-41-17.png)
+
+`IDiagnosticContext` 是 Serilog 在 ASP.NET Core 集成包（`Serilog.AspNetCore`）中提供的一个接口。它的核心作用是：**在 HTTP 请求处理过程中收集附加属性，并最终将这些属性合并到该请求结束时产生的唯一一条“请求完成”摘要日志中**。
+
+#### 16.4.7.1 核心机制与用途
+
+它与你可能熟悉的 `LogContext` 有本质区别，理解这一点至关重要：
+
+*   **仅影响请求完成日志**：通过 `IDiagnosticContext.Set()` 添加的属性，**不会**出现在请求处理过程中你手动编写的其他日志（如 Controller 里的 `_logger.LogInformation`）里。它专门用于富化 `UseSerilogRequestLogging()` 中间件在请求结束时自动生成的那条摘要事件。
+
+*   **折叠日志，减少噪音**：它的设计初衷是避免为了记录请求上下文（如用户 ID、业务相关 ID）而生成大量碎片化日志。你可以跨中间件、Controller、Service 多处收集信息，最后汇总到一条日志里，既减少了日志传输与存储量，又方便关联分析。
+
+#### 16.4.7.2 典型用法
+
+**1. 安装NuGet包**
+
+```bash
+dotnet package add Serilog.Extensions.Hosting
+```
+
+**2. 在 Controller 或 Service 中注入并设置属性**
+
+通过依赖注入获取 `IDiagnosticContext`，在业务逻辑中设置你关心的值。请求结束时，这些值会自动附加到摘要日志上。
+
+```csharp
+public class HomeController : Controller
+{
+    readonly IDiagnosticContext _diagnosticContext;
+
+    public HomeController(IDiagnosticContext diagnosticContext)
+    {
+        _diagnosticContext = diagnosticContext ?? throw new ArgumentNullException(nameof(diagnosticContext));
+    }
+
+    public IActionResult Index()
+    {
+        // 这条属性会出现在请求结束时的摘要日志中
+        _diagnosticContext.Set("CatalogLoadTime", 1423);
+        return View();
+    }
+}
+```
+
+**3. 通过中间件选项批量添加**
+
+你可以利用 `UseSerilogRequestLogging` 的配置项，直接从 `HttpContext` 提取属性，这比在每个 Controller 里写更集中。
+
+```csharp
+app.UseSerilogRequestLogging(options =>
+{
+    options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+    {
+        diagnosticContext.Set("RequestHost", httpContext.Request.Host.Value);
+        diagnosticContext.Set("RequestScheme", httpContext.Request.Scheme);
+    };
+});
+```
+
+#### 16.4.7.3 关键区别与注意事项
+
+*   **与 `LogContext` 不互通**：如果你希望某个属性既出现在请求摘要里，又出现在请求过程中的其他手动日志里，你需要**分别**调用 `IDiagnosticContext.Set()` 和 `LogContext.PushProperty()`。两者是独立的上下文机制。
+
+*   **非 HTTP 场景**：如果你需要在后台任务中使用类似的“收集后统一输出”功能，可以借助 `AmbientDiagnosticContextCollector` 来手动管理收集范围（`Begin` / `Set` / `TryComplete`），但这需要自行处理更多细节。
+
+### 16.4.8 Serilog Timings
+
+Serilog Timings 是另一个基于Serilog工作的包，这是记录特定代码块执行时间并将其添加到日志中的最佳方法之一。
+
+![2026-11-29-23-45-57](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-11-29-23-45-57.png)
+
+`Serilog Timings` 是一个轻量级库，用于将代码块的执行耗时记录为结构化的 Serilog 日志事件。它的核心设计是**一个操作只产生一条日志事件**（在操作完成时触发），从而避免日志噪音，并确保每次计时记录都包含 `Elapsed`（耗时，毫秒）和 `Outcome`（结果）等一致的属性，方便后续查询与分析。
+
+#### 16.4.8.1 核心用法
+
+**1. 安装NuGet包**
+
+```bash
+dotnet package add SerilogTimings
+```
+
+**2. 简单计时：`Operation.Time()`**
+
+适用于只关心耗时的代码块。在 `using` 块结束时，会生成一条 Information 级别的日志，`Outcome` 固定为 `"completed"`。
+
+```csharp
+using (Operation.Time("Submitting payment for {OrderId}", order.Id))
+{
+    // 被计时的代码
+}
+// 日志输出类似：[INF] Submitting payment for order-12345 completed in 456.7 ms
+```
+
+所有模板中的属性（如 `OrderId`）以及 `Elapsed`、`Outcome` 都会成为日志事件的一等属性。
+
+**3. 可控结果：`Operation.Begin()`**
+
+当操作可能成功、失败或需要附加额外数据时使用。
+
+```csharp
+using (var op = Operation.Begin("Retrieving orders for {CustomerId}", customer.Id))
+{
+    // ... 业务逻辑
+    op.Complete("Rows", orders.Rows.Length); // 成功完成，并附加 Rows 属性
+}
+```
+
+*   **成功**：调用 `Complete()` 记录 Information 日志，`Outcome = "completed"`。
+*   **遗弃（未完成）**：若 `using` 块结束时未调用 `Complete()`（例如因异常跳出），会自动记录一条 **Warning** 级别的日志，`Outcome = "abandoned"`。
+*   **取消**：若操作不适用，可调用 `op.Cancel()` 完全抑制日志输出。
+
+#### 16.4.8.2 关键配置与注意事项
+
+**与 `ILogger` 配合**
+
+如果手头有具体的 `ILogger` 实例，可使用扩展方法让计时日志走该实例的管道：
+*   `logger.TimeOperation(...)` 等价于 `Operation.Time()`。
+*   `logger.BeginOperation(...)` 等价于 `Operation.Begin()`。
+*   如需调整日志级别，可使用 `Operation.At(LogEventLevel.Debug).Time(...)` 或 `logger.OperationAt(...)`。
+
+**启用 `OperationId` 追踪**
+
+在 `LoggerConfiguration` 中调用 `.Enrich.FromLogContext()`。启用后，Serilog Timings 会自动为计时块内的所有日志事件附加 `OperationId` 属性，便于将计时结果与操作过程中的其他日志关联起来。这是官方推荐的做法。
+
+**重要陷阱：参数捕获时机**
+
+由于日志事件是在操作**结束时**才写入的，传给 `Begin()` 或 `Time()` 的参数值也是在**结束时**才被读取。**切勿传入在操作过程中可能被修改的对象**（如可变集合或会变化的变量），否则日志中记录的值将不是操作开始时的状态。
+
+**单独输出计时日志（可选）**
+
+如果希望将计时日志单独写入文件，可以在 Sink 配置中通过 `Filter.ByIncludingOnly` 筛选包含 `Elapsed` 属性的事件。为避免误匹配手动添加了 `Elapsed` 的其他日志，建议在计时操作中统一附加一个自定义标记属性（如 `.EnrichWith("IsTimingLog", true)`），然后按此属性过滤。

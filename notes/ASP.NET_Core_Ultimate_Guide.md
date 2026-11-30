@@ -10011,3 +10011,52 @@ using (var op = Operation.Begin("Retrieving orders for {CustomerId}", customer.I
 **单独输出计时日志（可选）**
 
 如果希望将计时日志单独写入文件，可以在 Sink 配置中通过 `Filter.ByIncludingOnly` 筛选包含 `Elapsed` 属性的事件。为避免误匹配手动添加了 `Elapsed` 的其他日志，建议在计时操作中统一附加一个自定义标记属性（如 `.EnrichWith("IsTimingLog", true)`），然后按此属性过滤。
+
+### 16.4.9 Serilog LogContext
+
+`LogContext` 是 Serilog 原生的环境上下文机制，用于在特定代码执行范围内，为**所有**日志事件动态附加额外属性。它与 `IDiagnosticContext` 的关键区别在于：`LogContext` 影响作用域内的每一条日志，而 `IDiagnosticContext` 仅影响请求结束时的单条摘要日志。
+
+#### 16.4.9.1 核心用法
+
+**1. 启用配置**
+必须在 Logger 配置时调用 `.Enrich.FromLogContext()`，否则 `LogContext` 中推送的属性不会生效。
+```csharp
+Log.Logger = new LoggerConfiguration()
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .CreateLogger();
+```
+
+**2. 推送与释放属性**
+使用 `LogContext.PushProperty()` 将属性推入当前执行上下文。返回的 `IDisposable` 对象被释放时，属性即被移除。通常配合 `using` 语句使用，确保作用域正确结束。
+```csharp
+using (LogContext.PushProperty("OrderId", order.Id))
+{
+    // 此范围内的所有日志都会自动带上 OrderId 属性
+    Log.Information("开始处理订单");
+    // ...
+    Log.Information("订单处理完成");
+}
+```
+
+#### 16.4.9.2 关键机制与陷阱
+
+**覆盖与优先级**
+推送同名属性会覆盖外层（更早推送）的同名属性，直到该层被释放。但需要注意：如果日志消息模板中直接传入了同名参数（如 `Log.Information("{Value}", 3)`），**消息模板中的值优先于** `LogContext` 中的值。这是 Serilog 的既定设计，以避免上下文值意外篡改日志消息的本意。
+
+**严格的后进先出（LIFO）顺序**
+`LogContext` 内部是一个栈结构。`PushProperty` 返回的 `IDisposable` 对象**必须严格按照推入的逆序释放**。如果不按顺序释放，行为是未定义的。因此，务必使用嵌套的 `using` 块，而不是手动持有并跨方法乱序释放。
+
+**异步环境下的陷阱**
+`LogContext` 底层依赖 `AsyncLocal`。在异步方法中，子任务会继承父任务在创建时刻的上下文快照，但子任务对 `LogContext` 的修改**不会**回流到父任务。这意味着：
+*   在 `await` 之前用 `using` 推入的属性，在 `await` 之后继续在同一方法内是有效的。
+*   不要在父方法中推入属性，然后期望在子方法中（通过非 `using` 方式）推入的属性能在父方法的后续代码中可见。
+*   如果需要在异步调用链中传递上下文，确保 `PushProperty` 的 `using` 作用域覆盖整个异步操作。
+
+**与 `IDiagnosticContext` 不互通**
+两者是独立的管道。如果希望一个属性既出现在请求摘要日志（`IDiagnosticContext`）中，又出现在请求处理过程中的普通日志（`LogContext`）里，必须**分别手动设置**，它们不会自动同步。
+
+#### 16.4.9.3 典型场景
+
+*   **请求级关联**：在 ASP.NET Core 中间件中，根据请求信息推送 `RequestId`、`TenantId`，使该请求下所有业务日志自动携带这些标识，便于串联排查。
+*   **后台任务追踪**：在后台任务开始时推入 `JobId`，任务执行期间的所有日志都会带上该 ID，任务结束后自动清理。

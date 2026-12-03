@@ -7388,7 +7388,7 @@ namespace CRUDExample.Controllers
 </div>
 ```
 
-# 第15章 单元测试进阶
+# 第15章 单元测试进阶 Advanced Unit Testing 
 
 ## 15.1 单元测试最佳实践 Best Practices of Unit Tests
 
@@ -8840,7 +8840,7 @@ public class PersonsControllerIntegrationTest : IClassFixture<CustomWebApplicati
 
 ```
 
-# 第16章 日志记录
+# 第16章 日志记录 Logging and Serilog
 
 日志记录是实时记录运行时操作的过程，帮助我们理解应用程序的故障和性能瓶颈。
 
@@ -10060,3 +10060,311 @@ using (LogContext.PushProperty("OrderId", order.Id))
 
 *   **请求级关联**：在 ASP.NET Core 中间件中，根据请求信息推送 `RequestId`、`TenantId`，使该请求下所有业务日志自动携带这些标识，便于串联排查。
 *   **后台任务追踪**：在后台任务开始时推入 `JobId`，任务执行期间的所有日志都会带上该 ID，任务结束后自动清理。
+
+# 第17章 过滤器 Filters
+
+过滤器是 ASP.NET Core 中用于在请求处理管道的特定阶段插入横切关注点（cross-cutting concerns）的机制。它允许你在 Action 执行前后、异常发生时、结果生成时运行自定义代码。
+
+![2026-12-01-12-26-47](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-01-12-26-47.png)
+
+## 17.1 过滤器类型与执行顺序
+
+ASP.NET Core 提供以下几种过滤器，按执行顺序排列：
+
+![2026-12-01-12-27-06](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-01-12-27-06.png)
+
+| 顺序 | 过滤器类型 | 接口 | 执行阶段 |
+|------|-----------|------|---------|
+| 1 | 授权过滤器 | `IAuthorizationFilter` | 最先执行，在模型绑定之前 |
+| 2 | 资源过滤器 | `IResourceFilter` | 授权之后、模型绑定之前 |
+| 3 | 操作过滤器 | `IActionFilter` | Action 执行前后 |
+| 4 | 异常过滤器 | `IExceptionFilter` | 发生未处理异常时 |
+| 5 | 结果过滤器 | `IResultFilter` | Action 结果执行前后 |
+
+> 实际执行顺序：授权 → 资源（前） → 操作（前）→ 操作执行 → 操作（后）→ 异常过滤器（如有异常）→ 结果（前）→ 结果执行 → 结果（后）→ 资源（后）
+
+## 17.2 各过滤器详解
+
+### 1. 授权过滤器（Authorization Filter）
+
+最先运行，用于判断用户是否有权访问资源。
+
+```csharp
+public class MyAuthFilter : IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if (!context.HttpContext.User.Identity.IsAuthenticated)
+        {
+            context.Result = new UnauthorizedResult(); // 短路管道
+        }
+    }
+}
+```
+
+> 注意：授权过滤器**不支持异步**，若需异步请使用 `IAsyncAuthorizationFilter`。
+
+### 2. 资源过滤器（Resource Filter）
+
+在模型绑定之前执行，适合做缓存、短路处理等性能优化场景。
+
+```csharp
+public class MyResourceFilter : IResourceFilter
+{
+    public void OnResourceExecuting(ResourceExecutingContext context)
+    {
+        // 模型绑定前执行
+    }
+
+    public void OnResourceExecuted(ResourceExecutedContext context)
+    {
+        // Action 完成后执行
+    }
+}
+```
+
+### 3. 操作过滤器（Action Filter）
+
+最常用的过滤器，在 Action 执行前后运行，可以访问 Action 参数和结果。
+
+![2026-12-01-12-49-47](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-01-12-49-47.png)
+
+![2026-12-01-12-49-57](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-01-12-49-57.png)
+
+```csharp
+public class LogActionFilter : IActionFilter
+{
+    private readonly ILogger<LogActionFilter> _logger;
+    public LogActionFilter(ILogger<LogActionFilter> logger) => _logger = logger;
+
+    public void OnActionExecuting(ActionExecutingContext context)
+    {
+        _logger.LogInformation("执行 Action: {Action}", context.ActionDescriptor.DisplayName);
+    }
+
+    public void OnActionExecuted(ActionExecutedContext context)
+    {
+        _logger.LogInformation("Action 执行完成");
+    }
+}
+```
+
+### 4. 异常过滤器（Exception Filter）
+
+用于处理未捕获的异常，统一异常响应格式。
+
+```csharp
+public class GlobalExceptionFilter : IExceptionFilter
+{
+    public void OnException(ExceptionContext context)
+    {
+        context.Result = new ObjectResult(new
+        {
+            Error = context.Exception.Message,
+            TraceId = context.HttpContext.TraceIdentifier
+        })
+        { StatusCode = 500 };
+
+        context.ExceptionHandled = true; // 标记已处理
+    }
+}
+```
+
+> 异常过滤器**不能捕获**：模型绑定异常、中间件异常、Action 结果序列化异常。全局异常建议同时使用中间件。
+
+### 5. 结果过滤器（Result Filter）
+
+在 Action 结果执行前后运行，适合统一包装响应。
+
+```csharp
+public class WrapResultFilter : IResultFilter
+{
+    public void OnResultExecuting(ResultExecutingContext context)
+    {
+        // 可对结果做统一处理
+    }
+
+    public void OnResultExecuted(ResultExecutedContext context) { }
+}
+```
+## 17.3 过滤器参数
+
+在将过滤器应用或附加到操作方法时，可选地你可以向该过滤器提供参数值，这些值由该过滤器的构造函数接收。
+
+![2026-12-01-22-20-32](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-01-22-20-32.png)
+
+### 1. 定义带参数操作过滤器
+
+```csharp
+using Microsoft.AspNetCore.Mvc.Filters;
+
+namespace CRUDExample.Filters.ActionFilters
+{
+    public class ResponseHeaderActionFilter : IActionFilter
+    {
+        private readonly ILogger<ResponseHeaderActionFilter> _logger;
+        private readonly string _Key;
+        private readonly string _Value;
+        public ResponseHeaderActionFilter(ILogger<ResponseHeaderActionFilter> logger, string key, string value)
+        {
+            _logger = logger;
+            _Key = key;
+            _Value = value;
+        }
+        public void OnActionExecuted(ActionExecutedContext context)
+        {
+            _logger.LogInformation("{FilterName}.{MethodName} method.", nameof(ResponseHeaderActionFilter), nameof(IActionFilter.OnActionExecuted));
+            // Add the response header to the HTTP response
+            context.HttpContext.Response.Headers[_Key] = _Value;
+        }
+
+        public void OnActionExecuting(ActionExecutingContext context)
+        {
+            _logger.LogInformation("{FilterName}.{MethodName} method.", nameof(ResponseHeaderActionFilter), nameof(IActionFilter.OnActionExecuting));
+        }
+    }
+}
+```
+
+### 2. 应用带参数操作过滤器
+
+```csharp
+        [Route("index")]
+        [Route("/")]
+        [TypeFilter(typeof(PersonsListActionFilter))]
+        [TypeFilter(typeof(ResponseHeaderActionFilter), Arguments = new object[] { "X-Powered-By", "ASP.NET Core" })]
+        public async Task<IActionResult> Index(string searchBy, string? searchString, string sortBy = nameof(PersonResponse.PersonName), SortOrderOptions sortOrder = SortOrderOptions.ASC)
+        {
+            _logger.LogInformation("Index action method of PersonsController invoked");
+            _logger.LogDebug("SearchBy: {searchBy}, SearchString: {searchString}, SortBy: {sortBy}, SortOrder: {sortOrder}", searchBy, searchString, sortBy, sortOrder);
+
+            List<PersonResponse> persons = await _personsService.GetFilteredPersons(searchBy, searchString);
+
+            //Sort
+            List<PersonResponse> sortedPersons = await _personsService.GetSortedPersons(persons, sortBy, sortOrder);
+            return View(sortedPersons); //Views/Persons/Index.cshtml
+        }
+```
+
+## 17.5 异步过滤器
+
+推荐使用异步版本以提升吞吐量：
+
+```csharp
+public class MyAsyncFilter : IAsyncActionFilter
+{
+    public async Task OnActionExecutionAsync(
+        ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        // 前逻辑
+        var result = await next(); // 调用下一个过滤器/ Action
+        // 后逻辑
+        if (result.Exception != null && !result.ExceptionHandled)
+        {
+            // 处理异常
+        }
+    }
+}
+```
+
+关键点：`await next()` 是分界点，之前是"执行前"，之后是"执行后"。**短路** = 不调用 `next()` 并设置 `context.Result`。
+
+## 17.4 注册过滤器的三种方式
+
+### 1. 方法/控制器级别（特性）
+
+```csharp
+[ServiceFilter(typeof(LogActionFilter))]
+public IActionResult Index() => View();
+```
+
+### 2. 全局注册（Program.cs）
+
+```csharp
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<GlobalExceptionFilter>();          // 按类型（DI 解析）
+    options.Filters.Add(new LogActionFilter(logger));      // 按实例
+    options.Filters.Add(typeof(MyAsyncFilter));            // 按类型
+});
+```
+
+### 3. 三种特性对比
+
+| 特性 | 说明 | 是否走 DI |
+|------|------|----------|
+| `[ServiceFilter]` | 从 DI 容器解析过滤器 | ✅ 必须注册 |
+| `[TypeFilter]` | 用 DI 创建，可传构造参数 | ✅ |
+| 直接作为特性 | 需继承 `Attribute`，无 DI | ❌ |
+
+```csharp
+[ServiceFilter(typeof(LogActionFilter))]
+[TypeFilter(typeof(CustomFilter), Arguments = new object[] { "param" })]
+```
+
+### 4. 依赖注入注册
+
+```csharp
+builder.Services.AddScoped<LogActionFilter>();
+builder.Services.AddScoped<GlobalExceptionFilter>();
+```
+
+---
+
+## 17.8 过滤器执行顺序控制
+
+同类型过滤器可通过 `Order` 属性排序（值越小越先执行）：
+
+```csharp
+[ServiceFilter(typeof(FilterA), Order = 1)]
+[ServiceFilter(typeof(FilterB), Order = 2)]
+```
+
+全局过滤器的顺序规则：
+- 全局 → 控制器 → Action（作用域从外到内）
+- 执行顺序：全局 `OnActionExecuting` → 控制器 → Action → 控制器 `OnActionExecuted` → 全局
+
+## 17.6 常见应用场景
+
+| 场景 | 推荐过滤器 |
+|------|-----------|
+| 统一异常处理 | 异常过滤器 + 异常中间件 |
+| 请求日志/耗时统计 | 操作过滤器 |
+| 权限校验 | 授权过滤器 |
+| 响应缓存 | 资源过滤器 |
+| 统一响应包装 | 结果过滤器 |
+| 参数验证（模型状态） | 操作过滤器（自动 400） |
+| 审计日志 | 操作过滤器 |
+
+## 17.7 最佳实践与注意事项
+
+1. **优先用异步过滤器**（`IAsyncActionFilter` 等），避免阻塞线程。
+2. **异常处理**：全局异常建议用 `UseExceptionHandler` 中间件兜底，过滤器处理业务异常。
+3. **不要滥用**：授权用 `[Authorize]`、验证用 `ModelState`，过滤器用于横切逻辑。
+4. **短路**：设置 `context.Result` 且不调用 `next()` 即可中断管道。
+5. **DI 生命周期**：`ServiceFilter` 注册为 `Scoped`/`Transient`，避免捕获单例依赖。
+6. **性能**：资源过滤器做缓存时注意 `OnResourceExecuted` 正确写入。
+7. **过滤器 vs 中间件**：过滤器能访问 MVC 上下文（Action 参数、模型状态），中间件更通用、更早执行。横切 MVC 逻辑用过滤器，跨应用逻辑用中间件。
+
+## 17.9 简单示例：统一 API 响应包装
+
+```csharp
+public class ApiResponseFilter : IAsyncResultFilter
+{
+    public async Task OnResultExecutionAsync(
+        ResultExecutingContext context, ResultExecutionDelegate next)
+    {
+        if (context.Result is ObjectResult obj && obj.Value is not ApiResponse)
+        {
+            obj.Value = ApiResponse.Success(obj.Value);
+        }
+        await next();
+    }
+}
+
+// 全局注册
+builder.Services.AddControllers(o =>
+    o.Filters.Add<ApiResponseFilter>());
+```
+
+总结：过滤器是 ASP.NET Core MVC 中实现横切关注点的核心机制，理解其**类型、执行顺序、注册方式与 DI 集成**是正确使用的前提。

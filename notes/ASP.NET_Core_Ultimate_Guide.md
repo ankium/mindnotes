@@ -10271,6 +10271,10 @@ public class MyAsyncFilter : IAsyncActionFilter
 
 ## 17.4 注册过滤器的三种方式
 
+在ASP.NET Core 过滤器可以应用于三种作用域，即：方法级别、控制器级别和全局级别。
+
+![2026-12-04-09-13-50](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-13-50.png)
+
 ### 1. 方法/控制器级别（特性）
 
 ```csharp
@@ -10280,10 +10284,14 @@ public IActionResult Index() => View();
 
 ### 2. 全局注册（Program.cs）
 
+![2026-12-04-09-19-50](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-19-50.png)
+
+![2026-12-04-09-35-11](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-35-11.png)
+
 ```csharp
 builder.Services.AddControllers(options =>
 {
-    options.Filters.Add<GlobalExceptionFilter>();          // 按类型（DI 解析）
+    options.Filters.Add<GlobalExceptionFilter>();          // 按类型（DI 解析），缺点是无法向过滤器提供参数
     options.Filters.Add(new LogActionFilter(logger));      // 按实例
     options.Filters.Add(typeof(MyAsyncFilter));            // 按类型
 });
@@ -10312,6 +10320,10 @@ builder.Services.AddScoped<GlobalExceptionFilter>();
 ---
 
 ## 17.8 过滤器执行顺序控制
+
+![2026-12-04-12-43-10](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-12-43-10.png)
+
+![2026-12-04-12-43-45](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-12-43-45.png)
 
 同类型过滤器可通过 `Order` 属性排序（值越小越先执行）：
 

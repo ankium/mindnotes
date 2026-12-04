@@ -10229,24 +10229,295 @@ namespace CRUDExample.Filters.ActionFilters
 ### 2. 应用带参数操作过滤器
 
 ```csharp
-        [Route("index")]
-        [Route("/")]
-        [TypeFilter(typeof(PersonsListActionFilter))]
-        [TypeFilter(typeof(ResponseHeaderActionFilter), Arguments = new object[] { "X-Powered-By", "ASP.NET Core" })]
-        public async Task<IActionResult> Index(string searchBy, string? searchString, string sortBy = nameof(PersonResponse.PersonName), SortOrderOptions sortOrder = SortOrderOptions.ASC)
-        {
-            _logger.LogInformation("Index action method of PersonsController invoked");
-            _logger.LogDebug("SearchBy: {searchBy}, SearchString: {searchString}, SortBy: {sortBy}, SortOrder: {sortOrder}", searchBy, searchString, sortBy, sortOrder);
+[Route("index")]
+[Route("/")]
+[TypeFilter(typeof(PersonsListActionFilter))]
+[TypeFilter(typeof(ResponseHeaderActionFilter), Arguments = new object[] { "X-Powered-By", "ASP.NET Core" })]
+public async Task<IActionResult> Index(string searchBy, string? searchString, string sortBy = nameof(PersonResponse.PersonName), SortOrderOptions sortOrder = SortOrderOptions.ASC)
+{
+    _logger.LogInformation("Index action method of PersonsController invoked");
+    _logger.LogDebug("SearchBy: {searchBy}, SearchString: {searchString}, SortBy: {sortBy}, SortOrder: {sortOrder}", searchBy, searchString, sortBy, sortOrder);
 
-            List<PersonResponse> persons = await _personsService.GetFilteredPersons(searchBy, searchString);
+    List<PersonResponse> persons = await _personsService.GetFilteredPersons(searchBy, searchString);
 
-            //Sort
-            List<PersonResponse> sortedPersons = await _personsService.GetSortedPersons(persons, sortBy, sortOrder);
-            return View(sortedPersons); //Views/Persons/Index.cshtml
-        }
+    //Sort
+    List<PersonResponse> sortedPersons = await _personsService.GetSortedPersons(persons, sortBy, sortOrder);
+    return View(sortedPersons); //Views/Persons/Index.cshtml
+}
 ```
 
-## 17.5 异步过滤器
+## 17.4 注册过滤器
+
+在 ASP.NET Core 10 中，过滤器的注册方式主要通过`特性（Attribute）`和`全局配置`两种途径来实现不同级别的控制。
+
+![2026-12-04-09-13-50](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-13-50.png)
+
+在ASP.NET Core 中，过滤器可以应用于三种作用域，即：方法级别、控制器级别和全局级别。
+
+### 1. 全局级别
+
+全局过滤器应用于应用程序中的所有控制器和操作。你需要在 Program.cs 中通过 MvcOptions.Filters 集合进行注册。
+
+![2026-12-04-09-19-50](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-19-50.png)
+
+注册方式：
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllersWithViews(options =>
+{
+    // 方式一：按类型注册（推荐，支持依赖注入）
+    options.Filters.Add<GlobalSampleActionFilter>();
+    
+    // 方式二：按实例注册（该实例将被所有请求复用）
+    // options.Filters.Add(new GlobalSampleActionFilter());
+    
+    // 方式三：指定执行顺序（Order 值越小越先执行）
+    // options.Filters.Add<GlobalSampleActionFilter>(int.MinValue);
+});
+```
+
+你还可以在添加时指定 Order 属性来控制执行顺序，例如 options.Filters.Add<GlobalSampleActionFilter>(int.MinValue); 可以让该全局过滤器优先执行。
+
+### 2. 控制器级别
+
+将过滤器作为特性（Attribute）直接标注在控制器类上，该过滤器将作用于该控制器下的所有操作方法。
+
+```csharp
+// 直接使用特性（适用于不依赖 DI 的简单过滤器）
+[SampleActionFilter]
+public class HomeController : Controller
+{
+    // 该控制器下的所有 Action 都会应用此过滤器
+}
+
+// 或者通过 ServiceFilter 从 DI 容器中解析（适用于需要注入服务的过滤器）
+[ServiceFilter(typeof(LogActionFilter))]
+public class HomeController : Controller
+{
+}
+```
+
+需要注意的是，控制器级别过滤器的 Order 属性默认被设置为 int.MinValue，这通常意味着它们会在方法级过滤器之前运行，且无法被配置为在方法级过滤器之后运行。
+
+
+### 3. 方法级别（Action 级别）
+
+将过滤器特性标注在具体的 Action 方法上，仅对该方法生效。注意，此方式不适用于 Razor Pages 的处理程序方法。对于 Razor Pages，过滤器特性只能应用在 Page Model 上，不能应用在处理方法（Handler Methods）上。
+
+```csharp
+public class HomeController : Controller
+{
+    // 直接应用特性
+    [SampleActionFilter]
+    public IActionResult Index()
+    {
+        return View();
+    }
+
+    // 或通过 TypeFilter 创建（可传递构造参数）
+    [TypeFilter(typeof(CustomFilter), Arguments = new object[] { "param" })]
+    public IActionResult Privacy()
+    {
+        return View();
+    }
+}
+```
+
+**补充说明：执行顺序与依赖注入**
+
+**默认执行顺序：** 当多个作用域的过滤器同时存在时，默认的执行顺序是“全局 → 控制器 → 方法”。由于过滤器是嵌套执行的，“后置”逻辑（如 OnActionExecuted）的执行顺序则完全相反。
+
+**关于依赖注入：** 直接在控制器或方法上以特性形式使用的过滤器，无法通过构造函数注入依赖项。如果你的过滤器需要依赖注入，应使用 [ServiceFilter] 或 [TypeFilter] 特性，或者将其注册为全局过滤器（通过类型注册）。
+
+
+## 17.5 过滤器执行顺序控制
+
+### 1. 控制器默认执行顺序
+
+- 全局 → 控制器 → Action（作用域从外到内）
+
+![2026-12-04-09-35-11](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-35-11.png)
+
+### 2. 通过TypeFilterAttribute特性的Order属性设置顺序
+
+**同类型过滤器可通过 `Order` 属性排序（值越小越先执行）：**
+
+```csharp
+[ServiceFilter(typeof(FilterA), Order = 1)]
+[ServiceFilter(typeof(FilterB), Order = 2)]
+```
+
+![2026-12-04-12-43-10](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-12-43-10.png)
+
+![2026-12-04-12-43-45](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-12-43-45.png)
+
+**示例：**
+
+- 通过Order属性设置全局过滤器的执行顺序
+
+```csharp
+builder.Services.AddControllersWithViews(options =>
+{
+    // Add global action filter for response headers
+    options.Filters.Add(new TypeFilterAttribute(typeof(ResponseHeaderActionFilter))
+    {
+        Arguments = new object[] { "My-Key-From-Global", "My-Value-From-Global" },
+        //通过Order属性设置全局过滤器的执行顺序
+        Order = 0 
+    });
+});
+```
+
+- 过Order属性设置方法级别过滤器的执行顺序
+
+```csharp
+[Route("index")]
+[Route("/")]
+[TypeFilter(typeof(PersonsListActionFilter))]
+//通过Order属性设置方法级别过滤器的执行顺序
+[TypeFilter(typeof(ResponseHeaderActionFilter), Arguments = new object[] { "My-Key-From-Action", "My-Value-From-Action" }, Order = 1)] 
+public async Task<IActionResult> Index(string searchBy, string? searchString, string sortBy = nameof(PersonResponse.PersonName), SortOrderOptions sortOrder = SortOrderOptions.ASC)
+{
+    ...
+}
+```
+
+- 通过Order属性设置控制器级别过滤器的执行顺序
+
+```csharp
+[Route("[controller]")]
+//通过Order属性设置控制器级别过滤器的执行顺序
+[TypeFilter(typeof(ResponseHeaderActionFilter), Arguments = new object[] { "My-Key-From-Controller", "My-Value-From-Controller" }, Order = 2)]
+public class PersonsController : Controller
+{
+    ...
+}
+```
+
+### 3. 通过实现IOrderedFilter接口的Order属性来自定义控制器顺序
+
+**需求**
+
+![2026-12-04-13-18-23](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-13-18-23.png)
+
+**原理**
+
+![2026-12-04-13-18-49](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-13-18-49.png)
+
+**实现**
+
+- 过滤器ResponseHeaderActionFilter实现IOrderedFilter接口的Order属性来设置顺序
+
+```csharp
+
+public class ResponseHeaderActionFilter : IActionFilter,IOrderedFilter
+{
+    private readonly ILogger<ResponseHeaderActionFilter> _logger;
+    private readonly string _Key;
+    private readonly string _Value;
+
+    public int Order { get; set; }
+
+    public ResponseHeaderActionFilter(ILogger<ResponseHeaderActionFilter> logger, string key, string value, int order)
+    {
+        _logger = logger;
+        _Key = key;
+        _Value = value;
+        Order = order;
+    }
+
+    public void OnActionExecuted(ActionExecutedContext context)
+    {
+        _logger.LogInformation("{FilterName}.{MethodName} method.", nameof(ResponseHeaderActionFilter), nameof(IActionFilter.OnActionExecuted));
+        // Add the response header to the HTTP response
+        context.HttpContext.Response.Headers[_Key] = _Value;
+    }
+
+    public void OnActionExecuting(ActionExecutingContext context)
+    {
+        _logger.LogInformation("{FilterName}.{MethodName} method.", nameof(ResponseHeaderActionFilter), nameof(IActionFilter.OnActionExecuting));
+    }
+}
+
+```
+
+- 过滤器PersonsListActionFilter使用TypeFilterAttribute特性的内置Order属性来设置顺序
+
+```csharp
+
+public class PersonsListActionFilter : IActionFilter
+{
+    private readonly ILogger<PersonsListActionFilter> _logger;
+    public PersonsListActionFilter(ILogger<PersonsListActionFilter> logger)
+    {
+        _logger = logger;
+    }
+    void IActionFilter.OnActionExecuted(ActionExecutedContext context)
+    {
+        _logger.LogInformation("{FilterName}.{MethodName} method.", nameof(PersonsListActionFilter), nameof(IActionFilter.OnActionExecuted));
+    }
+
+    void IActionFilter.OnActionExecuting(ActionExecutingContext context)
+    {
+        _logger.LogInformation("{FilterName}.{MethodName} method.", nameof(PersonsListActionFilter), nameof(IActionFilter.OnActionExecuting));
+    }
+}
+
+```
+
+**应用**
+
+- Method Filter Order = 1 and Another Method Filter = 4
+
+```csharp
+[Route("index")]
+[Route("/")]
+[TypeFilter(typeof(PersonsListActionFilter), Order = 4)] // Method Filter 4
+[TypeFilter(typeof(ResponseHeaderActionFilter), Arguments = new object[] { "My-Key-From-Action", "My-Value-From-Action", 1 }, Order = 1)] // Method Filter 1
+public async Task<IActionResult> Index(string searchBy, string? searchString, string sortBy = nameof(PersonResponse.PersonName), SortOrderOptions sortOrder = SortOrderOptions.ASC)
+{
+    ...
+}
+```
+
+- Global Filter = 2
+
+```csharp
+builder.Services.AddControllersWithViews(options =>
+{
+    // Add global action filter for response headers
+    var filter = new ResponseHeaderActionFilter(
+        NullLogger<ResponseHeaderActionFilter>.Instance,
+        "My-Key-From-Global",
+        "My-Value-From-Global",
+        2
+    );
+    options.Filters.Add(filter);
+});
+```
+
+- Controller Filter = 3
+
+```csharp
+[Route("[controller]")]
+[TypeFilter(typeof(ResponseHeaderActionFilter), Arguments = new object[] { "My-Key-From-Controller", "My-Value-From-Controller", 3 }, Order = 3)] // Contrller Filter
+public class PersonsController : Controller
+{
+    ...
+}
+```
+
+注意：过滤器实现IOrderedFilter接口并在实际应用过滤器的地方通过构造函数设置了Order属性后，仍然需要设置TypeFilterAttribute的内置Order属性，如此所有过滤器的自定义顺序才能生效。
+
+原因在于通过 TypeFilterAttribute 注册的是一个过滤器工厂。MVC 排序时读取的是这个工厂属性上的 Order，而不是工厂之后创建出的 ResponseHeaderActionFilter 实例的 Order。所以构造函数里 Order = order 虽然设置成功，却没有参与此处的过滤器排序；工厂属性的 Order 都是默认值 0 时，就会按作用域顺序执行：全局 → 控制器 → Action。
+要让自定义顺序生效，应把 Order 设在 TypeFilterAttribute 上。
+
+排序会优先比较 Order，再比较作用域。因此这里 Order 分别为 1、2、3 时，OnActionExecuting 的顺序是 Action → 全局 → 控制器；OnActionExecuted 则反向执行。
+
+
+## 17.6 异步过滤器
 
 推荐使用异步版本以提升吞吐量：
 
@@ -10268,115 +10539,3 @@ public class MyAsyncFilter : IAsyncActionFilter
 ```
 
 关键点：`await next()` 是分界点，之前是"执行前"，之后是"执行后"。**短路** = 不调用 `next()` 并设置 `context.Result`。
-
-## 17.4 注册过滤器的三种方式
-
-在ASP.NET Core 过滤器可以应用于三种作用域，即：方法级别、控制器级别和全局级别。
-
-![2026-12-04-09-13-50](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-13-50.png)
-
-### 1. 方法/控制器级别（特性）
-
-```csharp
-[ServiceFilter(typeof(LogActionFilter))]
-public IActionResult Index() => View();
-```
-
-### 2. 全局注册（Program.cs）
-
-![2026-12-04-09-19-50](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-19-50.png)
-
-![2026-12-04-09-35-11](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-35-11.png)
-
-```csharp
-builder.Services.AddControllers(options =>
-{
-    options.Filters.Add<GlobalExceptionFilter>();          // 按类型（DI 解析），缺点是无法向过滤器提供参数
-    options.Filters.Add(new LogActionFilter(logger));      // 按实例
-    options.Filters.Add(typeof(MyAsyncFilter));            // 按类型
-});
-```
-
-### 3. 三种特性对比
-
-| 特性 | 说明 | 是否走 DI |
-|------|------|----------|
-| `[ServiceFilter]` | 从 DI 容器解析过滤器 | ✅ 必须注册 |
-| `[TypeFilter]` | 用 DI 创建，可传构造参数 | ✅ |
-| 直接作为特性 | 需继承 `Attribute`，无 DI | ❌ |
-
-```csharp
-[ServiceFilter(typeof(LogActionFilter))]
-[TypeFilter(typeof(CustomFilter), Arguments = new object[] { "param" })]
-```
-
-### 4. 依赖注入注册
-
-```csharp
-builder.Services.AddScoped<LogActionFilter>();
-builder.Services.AddScoped<GlobalExceptionFilter>();
-```
-
----
-
-## 17.8 过滤器执行顺序控制
-
-![2026-12-04-12-43-10](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-12-43-10.png)
-
-![2026-12-04-12-43-45](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-12-43-45.png)
-
-同类型过滤器可通过 `Order` 属性排序（值越小越先执行）：
-
-```csharp
-[ServiceFilter(typeof(FilterA), Order = 1)]
-[ServiceFilter(typeof(FilterB), Order = 2)]
-```
-
-全局过滤器的顺序规则：
-- 全局 → 控制器 → Action（作用域从外到内）
-- 执行顺序：全局 `OnActionExecuting` → 控制器 → Action → 控制器 `OnActionExecuted` → 全局
-
-## 17.6 常见应用场景
-
-| 场景 | 推荐过滤器 |
-|------|-----------|
-| 统一异常处理 | 异常过滤器 + 异常中间件 |
-| 请求日志/耗时统计 | 操作过滤器 |
-| 权限校验 | 授权过滤器 |
-| 响应缓存 | 资源过滤器 |
-| 统一响应包装 | 结果过滤器 |
-| 参数验证（模型状态） | 操作过滤器（自动 400） |
-| 审计日志 | 操作过滤器 |
-
-## 17.7 最佳实践与注意事项
-
-1. **优先用异步过滤器**（`IAsyncActionFilter` 等），避免阻塞线程。
-2. **异常处理**：全局异常建议用 `UseExceptionHandler` 中间件兜底，过滤器处理业务异常。
-3. **不要滥用**：授权用 `[Authorize]`、验证用 `ModelState`，过滤器用于横切逻辑。
-4. **短路**：设置 `context.Result` 且不调用 `next()` 即可中断管道。
-5. **DI 生命周期**：`ServiceFilter` 注册为 `Scoped`/`Transient`，避免捕获单例依赖。
-6. **性能**：资源过滤器做缓存时注意 `OnResourceExecuted` 正确写入。
-7. **过滤器 vs 中间件**：过滤器能访问 MVC 上下文（Action 参数、模型状态），中间件更通用、更早执行。横切 MVC 逻辑用过滤器，跨应用逻辑用中间件。
-
-## 17.9 简单示例：统一 API 响应包装
-
-```csharp
-public class ApiResponseFilter : IAsyncResultFilter
-{
-    public async Task OnResultExecutionAsync(
-        ResultExecutingContext context, ResultExecutionDelegate next)
-    {
-        if (context.Result is ObjectResult obj && obj.Value is not ApiResponse)
-        {
-            obj.Value = ApiResponse.Success(obj.Value);
-        }
-        await next();
-    }
-}
-
-// 全局注册
-builder.Services.AddControllers(o =>
-    o.Filters.Add<ApiResponseFilter>());
-```
-
-总结：过滤器是 ASP.NET Core MVC 中实现横切关注点的核心机制，理解其**类型、执行顺序、注册方式与 DI 集成**是正确使用的前提。

@@ -10085,7 +10085,7 @@ ASP.NET Core 提供以下几种过滤器，按执行顺序排列：
 
 ## 17.2 各过滤器详解
 
-### 1. 授权过滤器（Authorization Filter）
+### 17.2.1 授权过滤器（Authorization Filter）
 
 最先运行，用于判断用户是否有权访问资源。
 
@@ -10104,7 +10104,7 @@ public class MyAuthFilter : IAuthorizationFilter
 
 > 注意：授权过滤器**不支持异步**，若需异步请使用 `IAsyncAuthorizationFilter`。
 
-### 2. 资源过滤器（Resource Filter）
+### 17.2.2 资源过滤器（Resource Filter）
 
 在模型绑定之前执行，适合做缓存、短路处理等性能优化场景。
 
@@ -10123,7 +10123,7 @@ public class MyResourceFilter : IResourceFilter
 }
 ```
 
-### 3. 操作过滤器（Action Filter）
+### 17.2.3 操作过滤器（Action Filter）
 
 最常用的过滤器，在 Action 执行前后运行，可以访问 Action 参数和结果。
 
@@ -10149,7 +10149,7 @@ public class LogActionFilter : IActionFilter
 }
 ```
 
-### 4. 异常过滤器（Exception Filter）
+### 17.2.4 异常过滤器（Exception Filter）
 
 用于处理未捕获的异常，统一异常响应格式。
 
@@ -10172,7 +10172,7 @@ public class GlobalExceptionFilter : IExceptionFilter
 
 > 异常过滤器**不能捕获**：模型绑定异常、中间件异常、Action 结果序列化异常。全局异常建议同时使用中间件。
 
-### 5. 结果过滤器（Result Filter）
+### 17.2.5 结果过滤器（Result Filter）
 
 在 Action 结果执行前后运行，适合统一包装响应。
 
@@ -10193,7 +10193,7 @@ public class WrapResultFilter : IResultFilter
 
 ![2026-12-01-22-20-32](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-01-22-20-32.png)
 
-### 1. 定义带参数操作过滤器
+### 17.3.1 定义带参数操作过滤器
 
 ```csharp
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -10226,7 +10226,7 @@ namespace CRUDExample.Filters.ActionFilters
 }
 ```
 
-### 2. 应用带参数操作过滤器
+### 17.3.2 应用带参数操作过滤器
 
 ```csharp
 [Route("index")]
@@ -10254,7 +10254,7 @@ public async Task<IActionResult> Index(string searchBy, string? searchString, st
 
 在ASP.NET Core 中，过滤器可以应用于三种作用域，即：方法级别、控制器级别和全局级别。
 
-### 1. 全局级别
+### 17.4.1 全局级别
 
 全局过滤器应用于应用程序中的所有控制器和操作。你需要在 Program.cs 中通过 MvcOptions.Filters 集合进行注册。
 
@@ -10280,7 +10280,7 @@ builder.Services.AddControllersWithViews(options =>
 
 你还可以在添加时指定 Order 属性来控制执行顺序，例如 options.Filters.Add<GlobalSampleActionFilter>(int.MinValue); 可以让该全局过滤器优先执行。
 
-### 2. 控制器级别
+### 17.4.2 控制器级别
 
 将过滤器作为特性（Attribute）直接标注在控制器类上，该过滤器将作用于该控制器下的所有操作方法。
 
@@ -10302,7 +10302,7 @@ public class HomeController : Controller
 需要注意的是，控制器级别过滤器的 Order 属性默认被设置为 int.MinValue，这通常意味着它们会在方法级过滤器之前运行，且无法被配置为在方法级过滤器之后运行。
 
 
-### 3. 方法级别（Action 级别）
+### 17.4.3 方法级别（Action 级别）
 
 将过滤器特性标注在具体的 Action 方法上，仅对该方法生效。注意，此方式不适用于 Razor Pages 的处理程序方法。对于 Razor Pages，过滤器特性只能应用在 Page Model 上，不能应用在处理方法（Handler Methods）上。
 
@@ -10334,13 +10334,13 @@ public class HomeController : Controller
 
 ## 17.5 过滤器执行顺序控制
 
-### 1. 控制器默认执行顺序
+### 17.5.1 控制器默认执行顺序
 
 - 全局 → 控制器 → Action（作用域从外到内）
 
 ![2026-12-04-09-35-11](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-09-35-11.png)
 
-### 2. 通过TypeFilterAttribute特性的Order属性设置顺序
+### 17.5.2 通过TypeFilterAttribute特性的Order属性设置顺序
 
 **同类型过滤器可通过 `Order` 属性排序（值越小越先执行）：**
 
@@ -10396,7 +10396,7 @@ public class PersonsController : Controller
 }
 ```
 
-### 3. 通过实现IOrderedFilter接口的Order属性来自定义控制器顺序
+### 17.5.3 通过实现IOrderedFilter接口的Order属性来自定义控制器顺序
 
 **需求**
 
@@ -10519,7 +10519,25 @@ public class PersonsController : Controller
 
 ## 17.6 异步过滤器
 
-推荐使用异步版本以提升吞吐量：
+ASP.NET Core 中的异步过滤器通过实现以 `IAsync` 开头的接口，并重写返回 `Task` 的 `On-Stage-ExecutionAsync` 方法来实现。它的核心机制是通过 `await next()` 调用管道中的后续逻辑（如操作方法），从而在异步操作前后执行自定义代码，避免阻塞线程。
+
+### 17.6.1 核心接口与实现模式
+
+异步过滤器主要对应以下几种接口，它们分别作用于管道的不同阶段：
+
+| 过滤器类型 | 异步接口 | 关键方法 | 执行时机 |
+| :--- | :--- | :--- | :--- |
+| **操作过滤器** | `IAsyncActionFilter` | `OnActionExecutionAsync` | 围绕操作方法的执行 |
+| **结果过滤器** | `IAsyncResultFilter` | `OnResultExecutionAsync` | 围绕操作结果的执行 |
+| **资源过滤器** | `IAsyncResourceFilter` | `OnResourceExecutionAsync` | 围绕整个管道（模型绑定之后） |
+| **异常过滤器** | `IAsyncExceptionFilter` | `OnExceptionAsync` | 处理未处理的异常 |
+| **授权过滤器** | `IAsyncAuthorizationFilter` | `OnAuthorizationAsync` | 管道早期，用于授权 |
+
+最常用的是操作过滤器，其典型实现如下：
+
+![2026-12-04-22-03-56](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-22-03-56.png)
+
+![2026-12-04-22-27-35](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-22-27-35.png)
 
 ```csharp
 public class MyAsyncFilter : IAsyncActionFilter
@@ -10539,3 +10557,18 @@ public class MyAsyncFilter : IAsyncActionFilter
 ```
 
 关键点：`await next()` 是分界点，之前是"执行前"，之后是"执行后"。**短路** = 不调用 `next()` 并设置 `context.Result`。
+
+### 17.6.2 关键使用规则
+
+1.  **同步与异步互斥**：如果在一个类中同时实现了同步接口（如 `IActionFilter`）和异步接口（如 `IAsyncActionFilter`），**运行时只会调用异步版本**。因此，只需实现其中一种即可。
+2.  **短路操作**：若要在操作过滤器中阻止操作方法的执行，可以直接设置 `context.Result` 为一个结果实例，并且**不要调用 `next()`**。对于结果过滤器，则是设置 `context.Cancel = true` 且不调用 `next`。
+3.  **生命周期陷阱**：全局注册的过滤器（如 `Add<T>()`）默认是单例的。如果过滤器依赖了 Scoped 服务（如 DbContext），**不要通过构造函数注入**，因为单例过滤器会捕获并错误地重用第一个请求的服务实例。正确的做法是使用 `ServiceFilter` 或在方法内部通过 `context.HttpContext.RequestServices` 来解析 Scoped 服务。
+
+### 17.6.3 执行顺序
+
+当存在多个同类型的过滤器时，默认执行顺序由**作用域**决定：**全局 → 控制器 → 操作方法**。由于过滤器是“环绕”执行的，因此 `await next()` 之前的代码按此顺序执行，而之后的代码按**相反顺序**执行。
+
+如果需要精确控制顺序，可以实现 `IOrderedFilter` 接口，其 `Order` 属性的优先级高于作用域。例如，将 `Order` 设为 `int.MinValue` 可以使过滤器最先执行其前置逻辑。
+
+
+

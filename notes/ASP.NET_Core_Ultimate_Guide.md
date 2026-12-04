@@ -10535,8 +10535,6 @@ ASP.NET Core 中的异步过滤器通过实现以 `IAsync` 开头的接口，并
 
 最常用的是操作过滤器，其典型实现如下：
 
-![2026-12-04-22-03-56](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-22-03-56.png)
-
 ![2026-12-04-22-27-35](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-04-22-27-35.png)
 
 ```csharp

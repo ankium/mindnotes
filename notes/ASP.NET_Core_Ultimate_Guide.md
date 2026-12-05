@@ -10568,5 +10568,96 @@ public class MyAsyncFilter : IAsyncActionFilter
 
 如果需要精确控制顺序，可以实现 `IOrderedFilter` 接口，其 `Order` 属性的优先级高于作用域。例如，将 `Order` 设为 `int.MinValue` 可以使过滤器最先执行其前置逻辑。
 
+## 17.7 操作过滤器的短路机制
 
+Action Filter 的**短路**是指：在过滤器管道中提前终止请求处理，跳过后续的过滤器以及 Action 方法本身的执行。这是 Action Filter 一个非常重要的能力。
 
+![2026-12-05-22-42-56](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-05-22-42-56.png)
+
+![2026-12-05-22-43-05](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-05-22-43-05.png)
+
+### 17.7.1 实现短路的核心方式
+
+短路的关键在于：**在 `OnActionExecuting`（或异步版本 `OnActionExecutionAsync`）中给 `context.Result` 赋值**。
+
+一旦 `context.Result` 被设置为非 null 值，MVC 框架就会认为过滤器已经生成了响应，从而：
+
+- 不再执行后续的 Action Filter
+- **不再执行目标 Action 方法**
+- 直接进入结果处理阶段（执行 Result Filter、格式化输出等）
+
+```csharp
+public class ShortCircuitFilter : IActionFilter
+{
+    public void OnActionExecuting(ActionExecutingContext context)
+    {
+        // 满足某条件时短路
+        if (!context.HttpContext.Request.Headers.ContainsKey("X-Api-Key"))
+        {
+            context.Result = new UnauthorizedResult();  // 关键：赋值 Result
+            return; // 提前返回
+        }
+    }
+
+    public void OnActionExecuted(ActionExecutedContext context)
+    {
+        // 短路后，OnActionExecuted 仍会被调用（因为过滤器本身已进入管道）
+    }
+}
+```
+
+### 17.7.2 同步与异步写法
+
+**异步接口** `IAsyncActionFilter` 中同样通过赋值 `context.Result` 短路：
+
+```csharp
+public class AsyncShortCircuitFilter : IAsyncActionFilter
+{
+    public async Task OnActionExecutionAsync(
+        ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (/* 校验失败 */)
+        {
+            context.Result = new BadRequestObjectResult("参数校验失败");
+            return; // 不调用 next()，实现短路
+        }
+
+        await next(); // 只有调用 next() 才会继续执行后续管道和 Action
+    }
+}
+```
+
+> 注意：`IAsyncActionFilter` 中**不调用 `next()`** 本身就是一种短路；而同步的 `IActionFilter` 则依赖 `context.Result` 赋值来短路。两者语义略有差异，但效果一致。
+
+### 17.7.3 关键细节与易错点
+
+1. **`OnActionExecuted` 仍会执行**
+   短路只跳过 Action 方法及**后续**过滤器，但**当前过滤器自身的 `OnActionExecuted` 依然会被调用**。因此不要在 `OnActionExecuted` 里假设 Action 一定执行过。
+
+2. **只能短路 Action 及其后的过滤器**
+   Action Filter 无法短路**授权过滤器（Authorization Filter）** 和**资源过滤器（Resource Filter）**，因为它们在管道中位于 Action Filter 之前。若要更早短路，应使用 Resource Filter 或 Authorization Filter。
+
+3. **短路后 `ActionExecutedContext.Result` 的传递**
+   短路设置的 `context.Result` 会作为 `ActionExecutedContext.Result` 传入后续的 Result Filter，最终由结果执行器渲染响应。
+
+4. **异常过滤器不受影响**
+   短路是"正常"流程，不触发异常；若需要走异常处理，应 `throw` 而非赋值 Result。
+
+### 17.7.4 短路的典型应用场景
+
+- **参数/模型校验失败**：直接返回 `400 BadRequest`
+- **权限/身份预检**：返回 `401` / `403`
+- **缓存命中**：直接返回缓存结果，跳过 Action 执行
+- **限流/熔断**：返回 `429 Too Many Requests`
+- **特性开关（Feature Flag）关闭**：返回维护提示
+
+### 17.7.5 短路小结
+
+| 要点 | 说明 |
+|------|------|
+| 短路手段 | 设置 `context.Result`（同步）/ 不调用 `next()`（异步） |
+| 短路范围 | 跳过 Action 方法 + 后续 Action/Result Filter 的"执行前"逻辑 |
+| `OnActionExecuted` | 仍会执行，需注意 |
+| 无法短路 | Authorization / Resource Filter（在其之前） |
+
+掌握"给 `context.Result` 赋值即短路"这一核心规则，就能灵活控制请求管道。

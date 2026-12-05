@@ -10125,29 +10125,262 @@ public class MyResourceFilter : IResourceFilter
 
 ### 17.2.3 操作过滤器（Action Filter）
 
-最常用的过滤器，在 Action 执行前后运行，可以访问 Action 参数和结果。
+操作过滤器在 **Action 方法执行前后**运行，是 MVC 管道中最常用的过滤器之一。它可以读取/修改参数、短路 Action、捕获异常等。
 
 ![2026-12-01-12-49-47](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-01-12-49-47.png)
 
 ![2026-12-01-12-49-57](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-01-12-49-57.png)
 
+
+#### 17.2.3.1 执行时机
+
+```
+Authorization Filters
+  → Resource Filters
+    → Model Binding
+      → Action Filters (OnActionExecuting)   ← 此时 Action 尚未执行
+        → Action 方法执行
+      → Action Filters (OnActionExecuted)     ← Action 已执行完
+        → Result Filters
+          → Result 执行
+```
+
+关键点：操作过滤器在**模型绑定之后**运行，因此可以访问到已绑定的 `ActionArguments`。
+
+#### 17.2.3.2 接口定义
+
+```csharp
+public interface IActionFilter : IFilterMetadata
+{
+    void OnActionExecuting(ActionExecutingContext context);  // Action 执行前
+    void OnActionExecuted(ActionExecutedContext context);    // Action 执行后
+}
+
+// 异步版本（推荐）
+public interface IAsyncActionFilter : IFilterMetadata
+{
+    Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next);
+}
+```
+
+#### 17.2.3.3 两个 Context 的关键属性
+
+**`ActionExecutingContext`（执行前）**
+
+| 属性 | 说明 |
+|------|------|
+| `ActionArguments` | `IDictionary<string, object?>`，已绑定的方法参数，**可读可改** |
+| `Controller` | 当前控制器实例 |
+| `Result` | 设置它会**短路** Action，直接返回结果 |
+| `ActionDescriptor` | 当前 Action 元数据 |
+| `HttpContext` | 请求上下文 |
+
+**`ActionExecutedContext`（执行后）**
+
+| 属性 | 说明 |
+|------|------|
+| `Result` | Action 返回的 `IActionResult`，**可替换** |
+| `Exception` | Action 抛出的异常 |
+| `ExceptionHandled` | 设为 `true` 则异常不再向上抛 |
+| `Canceled` | 是否被取消 |
+
+#### 17.2.3.4 同步实现示例
+
 ```csharp
 public class LogActionFilter : IActionFilter
 {
     private readonly ILogger<LogActionFilter> _logger;
+
     public LogActionFilter(ILogger<LogActionFilter> logger) => _logger = logger;
 
     public void OnActionExecuting(ActionExecutingContext context)
     {
-        _logger.LogInformation("执行 Action: {Action}", context.ActionDescriptor.DisplayName);
+        _logger.LogInformation("执行 {Action}，参数: {@Args}",
+            context.ActionDescriptor.DisplayName,
+            context.ActionArguments);
     }
 
     public void OnActionExecuted(ActionExecutedContext context)
     {
-        _logger.LogInformation("Action 执行完成");
+        _logger.LogInformation("完成 {Action}，结果类型: {Result}，异常: {Ex}",
+            context.ActionDescriptor.DisplayName,
+            context.Result?.GetType().Name,
+            context.Exception?.Message);
     }
 }
 ```
+
+#### 17.2.3.5 异步实现示例（推荐）
+
+```csharp
+public class TimingActionFilter : IAsyncActionFilter
+{
+    private readonly ILogger<TimingActionFilter> _logger;
+
+    public TimingActionFilter(ILogger<TimingActionFilter> logger) => _logger = logger;
+
+    public async Task OnActionExecutionAsync(
+        ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        var sw = Stopwatch.StartNew();
+
+        // ---- Before ----
+        _logger.LogInformation("Action 开始");
+
+        var executed = await next();   // 执行 Action（含后续 Action 过滤器）
+
+        // ---- After ----
+        sw.Stop();
+        if (executed.Exception != null && !executed.ExceptionHandled)
+        {
+            _logger.LogError(executed.Exception, "Action 异常，耗时 {Ms}ms", sw.ElapsedMilliseconds);
+        }
+        else
+        {
+            _logger.LogInformation("Action 完成，耗时 {Ms}ms", sw.ElapsedMilliseconds);
+        }
+    }
+}
+```
+
+#### 17.2.3.6 典型用途
+
+1. 短路 Action（不执行业务逻辑）
+
+```csharp
+public class ValidationFilterAttribute : IActionFilter
+{
+    public void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (!context.ModelState.IsValid)
+        {
+            // 设置 Result 直接返回，Action 不再执行
+            context.Result = new BadRequestObjectResult(context.ModelState);
+        }
+    }
+
+    public void OnActionExecuted(ActionExecutedContext context) { }
+}
+```
+
+2. 修改绑定后的参数
+
+```csharp
+public void OnActionExecuting(ActionExecutingContext context)
+{
+    if (context.ActionArguments.TryGetValue("page", out var p) && (int)p! < 1)
+        context.ActionArguments["page"] = 1;
+}
+```
+
+3. 捕获并处理 Action 异常
+
+```csharp
+public void OnActionExecuted(ActionExecutedContext context)
+{
+    if (context.Exception is BusinessException be)
+    {
+        context.Result = new ObjectResult(new { code = be.Code, msg = be.Message })
+        {
+            StatusCode = 400
+        };
+        context.ExceptionHandled = true;  // 标记已处理，不再向上冒泡
+    }
+}
+```
+
+4. 缓存（配合内存/分布式缓存）
+
+```csharp
+public async Task OnActionExecutionAsync(
+    ActionExecutingContext context, ActionExecutionDelegate next)
+{
+    var cacheKey = context.HttpContext.Request.Path + context.HttpContext.Request.QueryString;
+    if (_cache.TryGetValue(cacheKey, out object? cached))
+    {
+        context.Result = new ObjectResult(cached);  // 命中缓存，短路
+        return;
+    }
+
+    var executed = await next();
+    if (executed.Result is ObjectResult obj && obj.StatusCode is null or 200)
+        _cache.Set(cacheKey, obj.Value, TimeSpan.FromMinutes(5));
+}
+```
+
+#### 17.2.3.7 注册方式
+
+**1. 特性（Attribute）—— 需要无参构造**
+
+```csharp
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public class ValidateModelAttribute : Attribute, IActionFilter
+{
+    public void OnActionExecuting(ActionExecutingContext context) { /* ... */ }
+    public void OnActionExecuted(ActionExecutedContext context) { }
+}
+
+// 使用
+[ValidateModel]
+public IActionResult Create([FromBody] OrderDto dto) { ... }
+```
+
+**2. 全局注册（Program.cs）**
+
+```csharp
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<TimingActionFilter>();      // 走 DI
+    // options.Filters.Add(new LogActionFilter());  // 实例
+});
+```
+
+**3. 需要 DI 服务的特性 → `[ServiceFilter]` / `[TypeFilter]`**
+
+```csharp
+[ServiceFilter(typeof(TimingActionFilter))]   // 需在 DI 注册
+public IActionResult Index() => View();
+
+[TypeFilter(typeof(TimingActionFilter), Arguments = new object[] { "abc" })]
+public IActionResult Detail(int id) => View();
+```
+
+#### 17.2.3.8 与结果过滤器对比
+
+| 对比项 | Action Filter | Result Filter |
+|--------|---------------|---------------|
+| 执行时机 | Action 方法前后 | 结果执行前后 |
+| 能否短路 Action | **能**（设置 `context.Result`） | 不能 |
+| 能否替换返回结果 | 能（`ActionExecutedContext.Result`） | 能（`ResultExecutingContext.Result`） |
+| 捕获 Action 异常 | **能**（`ExceptionHandled`） | 只能捕获结果执行异常 |
+| 访问方法参数 | **能**（`ActionArguments`） | 不能 |
+| 典型用途 | 校验、短路、缓存、异常处理、审计 | 结果包装、响应头、序列化干预 |
+
+#### 17.2.3.9 执行顺序（洋葱模型）
+
+```
+全局过滤器 → 控制器过滤器 → Action 过滤器（按特性/注册顺序）
+OnActionExecuting: 由外到内
+OnActionExecuted : 由内到外（后进先出）
+```
+
+可通过 `IOrderedFilter.Order` 控制先后（值越小越先执行外层）。
+
+```csharp
+public class MyFilter : IActionFilter, IOrderedFilter
+{
+    public int Order => -1;   // 越小越靠外层
+}
+```
+
+#### 17.2.3.10 注意事项
+
+- **同步 vs 异步**：推荐 `IAsyncActionFilter`，可异步包裹前后逻辑；若同类型既实现同步又异步，只调用异步版本。
+- **`[ServiceFilter]` 的过滤器生命周期默认是单例**（取决于 DI 注册），注意不要误存请求级状态；需要请求级用 `AddScoped` + `[ServiceFilter]`，或 `[TypeFilter]` 指定。
+- **短路后**：`OnActionExecuting` 设置 `Result` 会跳过 Action，但仍会进入 `OnActionExecuted`（此时 `Exception` 为 null）。
+- **全局过滤器的执行顺序**：多个全局过滤器按 `Order` 排序；`Add()` 注册顺序并非唯一依据。
+- **Minimal API** 不使用 Action Filter，改用 `IEndpointFilter`。
+- **异常过滤器 (`IExceptionFilter`)** 比在 Action Filter 中处理异常更专注于统一异常策略，二者可配合使用。
 
 ### 17.2.4 异常过滤器（Exception Filter）
 
@@ -10176,17 +10409,182 @@ public class GlobalExceptionFilter : IExceptionFilter
 
 在 Action 结果执行前后运行，适合统一包装响应。
 
+![2026-12-06-00-15-10](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-00-15-10.png)
+
+![2026-12-06-00-45-47](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-00-45-47.png)
+
+![2026-12-06-00-46-24](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-00-46-24.png)
+
+
+结果过滤器在 Action 执行**之后**、结果**执行之前/之后**运行，主要用来对 `IActionResult` 的执行过程进行干预。
+
+#### 17.2.5.1 执行时机
+
+```
+Authorization Filters
+  → Resource Filters
+    → Model Binding
+      → Action Filters (Before)
+        → Action 执行
+      → Action Filters (After)
+        → Exception Filters (如有异常)
+      → Result Filters (Before Result)
+        → Result 执行 (如视图渲染、JSON 序列化)
+      → Result Filters (After Result)
+  → Resource Filters (After)
+→ Result 返回给客户端
+```
+
+关键点：结果过滤器**只在 Action 成功返回结果时执行**；如果 Action 抛异常被异常过滤器处理，结果过滤器可能不执行。
+
+#### 17.2.5.2 接口定义
+
 ```csharp
-public class WrapResultFilter : IResultFilter
+public interface IResultFilter : IFilterMetadata
+{
+    void OnResultExecuting(ResultExecutingContext context);
+    void OnResultExecuted(ResultExecutedContext context);
+}
+
+// 异步版本
+public interface IAsyncResultFilter : IFilterMetadata
+{
+    Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next);
+}
+```
+
+#### 17.2.5.3 同步实现示例
+
+```csharp
+public class LogResultFilter : IResultFilter
+{
+    private readonly ILogger<LogResultFilter> _logger;
+
+    public LogResultFilter(ILogger<LogResultFilter> logger) => _logger = logger;
+
+    public void OnResultExecuting(ResultExecutingContext context)
+    {
+        // 可在此修改或替换结果
+        _logger.LogInformation("即将执行结果: {Result}", 
+            context.Result.GetType().Name);
+    }
+
+    public void OnResultExecuted(ResultExecutedContext context)
+    {
+        _logger.LogInformation("结果执行完成, 取消={Canceled}, 异常={Exception}",
+            context.Canceled, context.Exception?.Message);
+    }
+}
+```
+
+#### 17.2.5.4 异步实现示例（推荐，可环绕结果执行）
+
+```csharp
+public class TimingResultFilter : IAsyncResultFilter
+{
+    public async Task OnResultExecutionAsync(
+        ResultExecutingContext context, ResultExecutionDelegate next)
+    {
+        var sw = Stopwatch.StartNew();
+
+        // ---- Before ----
+        // 例如：包装结果、添加响应头
+        context.HttpContext.Response.Headers["X-Result-Filter"] = "on";
+
+        await next();   // 执行结果
+
+        // ---- After ----
+        sw.Stop();
+        context.HttpContext.Response.Headers["X-Elapsed-Ms"] = 
+            sw.ElapsedMilliseconds.ToString();
+    }
+}
+```
+
+#### 17.2.5.5 两种注册方式
+
+**1. 特性方式（Attribute）**
+
+```csharp
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public class AddHeaderResultFilterAttribute : Attribute, IResultFilter
 {
     public void OnResultExecuting(ResultExecutingContext context)
     {
-        // 可对结果做统一处理
+        context.HttpContext.Response.Headers["X-Filter"] = "attribute";
     }
+    public void OnResultExecuted(ResultExecutedContext context) { }
+}
 
+// 使用
+[AddHeaderResultFilter]
+public IActionResult Index() => View();
+```
+
+**2. 全局 / DI 注册**
+
+```csharp
+// Program.cs (.NET 6+)
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<TimingResultFilter>();      // 按类型（走 DI）
+    // options.Filters.Add(new TimingResultFilter()); // 按实例
+});
+
+// 或只对某控制器/动作应用
+[ServiceFilter(typeof(TimingResultFilter))]
+public IActionResult Index() => View();
+
+// 需在 DI 中注册
+builder.Services.AddScoped<TimingResultFilter>();
+```
+
+> 注意：**特性方式**通过 `new` 创建，无法构造注入依赖；若特性需要 DI 服务，用 `[ServiceFilter]` 或 `[TypeFilter]`。
+
+#### 17.2.5.6 Result 过滤器 vs Action 过滤器
+
+| 对比项 | Action Filter | Result Filter |
+|--------|---------------|---------------|
+| 执行时机 | Action 方法执行前后 | 结果执行前后 |
+| 能否短路 Action | 能（设置 `context.Result`） | 不能阻止 Action 执行 |
+| 能否替换结果 | — | 能（在 `OnResultExecuting` 修改 `context.Result`） |
+| 典型用途 | 参数校验、日志、缓存 | 结果包装、响应头、序列化干预 |
+
+#### 17.2.5.7 常见用途
+
+1. **统一响应包装**：在 `OnResultExecuting` 中把 `ObjectResult` 包装成统一 `ApiResponse<T>`。
+2. **添加响应头**：如耗时、请求 ID、缓存控制。
+3. **结果执行计时/日志**。
+4. **对特定结果类型干预**：判断 `context.Result is ObjectResult`、`ViewResult` 等。
+
+**统一响应包装示例：**
+
+```csharp
+public class WrapResponseFilter : IResultFilter
+{
+    public void OnResultExecuting(ResultExecutingContext context)
+    {
+        if (context.Result is ObjectResult obj && obj.Value is not ApiResponse)
+        {
+            context.Result = new ObjectResult(
+                new ApiResponse { Code = 0, Data = obj.Value })
+            {
+                StatusCode = obj.StatusCode ?? 200
+            };
+        }
+    }
     public void OnResultExecuted(ResultExecutedContext context) { }
 }
 ```
+
+#### 17.2.5.8 注意事项
+
+- **顺序**：结果过滤器按注册/特性顺序执行 `OnResultExecuting` 是"由外到内"，`OnResultExecuted` 是"由内到外"（类似洋葱模型）。
+- **短路**：在 `OnResultExecuting` 中设置 `context.Result` 会替换原结果，但不会跳过"结果执行"这一步。
+- **异常**：结果执行阶段（如视图渲染）抛出的异常会进入 `ResultExecutedContext.Exception`，若设置 `context.ExceptionHandled = true` 则视为已处理。
+- **MVC 与 Minimal API**：结果过滤器属于 MVC 管道（Controller/Action），Minimal API 使用 `IEndpointFilter`，机制不同。
+- 若只需读取结果、无需环绕执行，优先用 `IResultFilter`；需要精确包裹前后逻辑或异步操作，用 `IAsyncResultFilter`。
+
 ## 17.3 过滤器参数
 
 在将过滤器应用或附加到操作方法时，可选地你可以向该过滤器提供参数值，这些值由该过滤器的构造函数接收。

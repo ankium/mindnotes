@@ -10106,22 +10106,59 @@ public class MyAuthFilter : IAuthorizationFilter
 
 ### 17.2.2 资源过滤器（Resource Filter）
 
-在模型绑定之前执行，适合做缓存、短路处理等性能优化场景。
+![2026-12-06-01-34-47](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-01-34-47.png)
+
+![2026-12-06-01-35-01](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-01-35-01.png)
+
+![2026-12-06-01-35-11](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-01-35-11.png)
+
+在 ASP.NET Core 中，**Resource Filters（资源过滤器）** 是一种在过滤器管道中执行时机非常早的过滤器。它会在**授权过滤器之后**、**模型绑定之前**运行，并在管道剩余部分完成后再次执行。
+
+#### 17.2.2.1 核心特性与用途
+
+Resource Filters 最显著的能力是**短路管道**。如果它在执行阶段设置了结果，就能直接跳过后续的模型绑定、操作执行等大部分流程，这在缓存命中或提前拒绝请求时非常高效。
+
+除了短路，它还有以下典型应用场景：
+*   **控制表单读取**：可以防止模型绑定访问表单数据。
+*   **大文件上传**：用于拦截或处理大文件上传，避免表单数据被一次性读入内存造成压力。
+
+#### 17.2.2.2 实现方式
+
+要实现一个 Resource Filter，你需要创建一个类，实现 `IResourceFilter`（同步）或 `IAsyncResourceFilter`（异步）接口。
+
+以同步接口为例，它包含两个方法：
+
+*   `OnResourceExecuting`：在管道其余部分（如模型绑定）之前执行。
+*   `OnResourceExecuted`：在管道其余部分完成之后执行。
+
+**一个用于短路的简单示例：**
 
 ```csharp
-public class MyResourceFilter : IResourceFilter
+public class ShortCircuitingResourceFilterAttribute : Attribute, IResourceFilter
 {
     public void OnResourceExecuting(ResourceExecutingContext context)
     {
-        // 模型绑定前执行
+        // 设置 Result 即可短路后续管道
+        context.Result = new ContentResult()
+        {
+            Content = "请求被资源过滤器短路"
+        };
     }
 
     public void OnResourceExecuted(ResourceExecutedContext context)
     {
-        // Action 完成后执行
+        // 管道完成后执行
     }
 }
 ```
+
+
+#### 17.2.2.3 关键注意事项
+
+1.  **执行顺序**：在过滤器管道中，只有**授权过滤器**比它更早运行。
+2.  **异常处理**：**不要**在 Resource Filter 中捕获异常。它不应该处理在资源过滤器自身、结果过滤器或 MVC 结果执行过程中发生的异常。
+3.  **结果过滤器影响**：如果 Resource Filter 短路了管道，那么**结果过滤器（Result Filters）将不会被执行**。如果需要无论是否短路都运行某些逻辑，应考虑使用 `IAlwaysRunResultFilter`。
+4.  **与中间件的关系**：Resource Filter 在管道中的行为类似于中间件，但它属于 MVC 运行时的一部分。另外，通过 `MiddlewareFilterAttribute` 也可以将中间件作为过滤器运行，其执行阶段与 Resource Filter 相同。
 
 ### 17.2.3 操作过滤器（Action Filter）
 

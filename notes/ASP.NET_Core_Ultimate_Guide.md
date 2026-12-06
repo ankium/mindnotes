@@ -11705,3 +11705,55 @@ public class AsyncShortCircuitFilter : IAsyncActionFilter
 | 无法短路 | Authorization / Resource Filter（在其之前） |
 
 掌握"给 `context.Result` 赋值即短路"这一核心规则，就能灵活控制请求管道。
+
+## 17.8 IAlwaysRunResultFilter
+
+`IAlwaysRunResultFilter` 是 ASP.NET Core MVC 中一个特殊的结果过滤器接口。它的核心作用是确保**无论请求处理过程中是否发生了管道短路或异常处理，其逻辑都会被执行**。
+
+![2026-12-07-00-36-56](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-36-56.png)
+
+![2026-12-07-00-37-15](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-37-15.png)
+
+![2026-12-07-00-37-43](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-37-43.png)
+
+![2026-12-07-00-38-00](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-38-00.png)
+
+![2026-12-07-00-38-17](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-38-17.png)
+
+#### 17.8.1 核心作用：与普通结果过滤器的区别
+
+![2026-12-07-00-38-45](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-38-45.png)
+
+要理解它，需要先看普通结果过滤器（`IResultFilter`）的局限。通常情况下，`IResultFilter` 仅在操作方法（或操作过滤器）**成功**执行并产生结果后运行。如果发生以下情况，普通结果过滤器会被**跳过**：
+*   授权过滤器或资源过滤器决定短路管道（例如，未授权直接返回挑战结果）。
+*   异常过滤器通过生成一个操作结果（如错误页或 JSON 错误）来处理了异常。
+
+`IAlwaysRunResultFilter` 正是为了解决这一局限而设计的。它声明了一个**始终会针对所有操作结果运行**的 `IResultFilter` 实现。这意味着，即使请求是被授权过滤器拒绝（返回 401/403），或是由异常过滤器生成了错误响应，注册的 `IAlwaysRunResultFilter` 依然会执行。
+
+#### 17.8.2 典型应用场景
+
+基于“始终运行”的特性，它非常适合处理一些需要全局统一、且不能因异常或短路而遗漏的逻辑：
+
+1.  **全局响应头注入**：确保在所有响应（包括错误响应和未授权响应）中都添加如 `X-Request-ID` 等追踪头。如果使用普通中间件，在异常处理流程中响应对象可能被替换，导致头信息丢失，而该过滤器作为 MVC 管道的一部分，能更可靠地执行。
+2.  **统一自定义错误格式**：拦截由授权失败（`ChallengeResult`/`ForbidResult`）或内容协商失败（415）产生的默认空响应或状态码，将其替换为结构化的 JSON 错误信息，方便前端统一处理。
+3.  **修改特定状态码的响应体**：例如，当检测到结果是 `415 Unsupported Media Type` 时，可以将其改写为带有说明信息的 `422 Unprocessable Entity` 或自定义对象。
+
+#### 17.8.3 实现与注册
+
+该接口继承自 `IResultFilter`，因此需要实现 `OnResultExecuting` 和 `OnResultExecuted` 两个方法。通常你只需要关注 `OnResultExecuting` 来修改或替换 `context.Result`。
+
+![2026-12-07-00-39-08](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-39-08.png)
+
+**注册方式**：通常在 `Program.cs` 或 `Startup.cs` 中全局注册。
+```csharp
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<YourAlwaysRunFilter>();
+});
+```
+
+#### 17.8.4 异步版本
+
+如果你需要执行异步操作（如异步写日志、异步修改响应），应使用其对应的异步接口 **`IAsyncAlwaysRunResultFilter`**，它提供了 `OnResultExecutionAsync` 方法，用法与 `IAsyncResultFilter` 类似。
+
+![2026-12-07-00-39-28](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-39-28.png)

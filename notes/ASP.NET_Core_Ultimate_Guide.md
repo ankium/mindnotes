@@ -11592,7 +11592,27 @@ public class MyAsyncFilter : IAsyncActionFilter
 
 如果需要精确控制顺序，可以实现 `IOrderedFilter` 接口，其 `Order` 属性的优先级高于作用域。例如，将 `Order` 设为 `int.MinValue` 可以使过滤器最先执行其前置逻辑。
 
-## 17.7 操作过滤器的短路机制
+## 17.7 短路的影响
+
+### 17.7.1 常见过滤器的短路
+
+![2026-12-06-22-59-55](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-22-59-55.png)
+
+![2026-12-06-23-00-03](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-23-00-03.png)
+
+![2026-12-06-23-00-13](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-23-00-13.png)
+
+![2026-12-06-23-00-21](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-23-00-21.png)
+
+![2026-12-06-23-00-31](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-23-00-31.png)
+
+![2026-12-06-23-00-43](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-23-00-43.png)
+
+![2026-12-06-23-00-51](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-23-00-51.png)
+
+![2026-12-06-23-01-01](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-23-01-01.png)
+
+### 17.7.2 操作过滤器的短路机制
 
 Action Filter 的**短路**是指：在过滤器管道中提前终止请求处理，跳过后续的过滤器以及 Action 方法本身的执行。这是 Action Filter 一个非常重要的能力。
 
@@ -11600,7 +11620,7 @@ Action Filter 的**短路**是指：在过滤器管道中提前终止请求处�
 
 ![2026-12-05-22-43-05](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-05-22-43-05.png)
 
-### 17.7.1 实现短路的核心方式
+#### 17.7.2.1 操作过滤器实现短路的核心方式
 
 短路的关键在于：**在 `OnActionExecuting`（或异步版本 `OnActionExecutionAsync`）中给 `context.Result` 赋值**。
 
@@ -11630,7 +11650,7 @@ public class ShortCircuitFilter : IActionFilter
 }
 ```
 
-### 17.7.2 同步与异步写法
+#### 17.7.2.2 同步与异步写法
 
 **异步接口** `IAsyncActionFilter` 中同样通过赋值 `context.Result` 短路：
 
@@ -11653,7 +11673,7 @@ public class AsyncShortCircuitFilter : IAsyncActionFilter
 
 > 注意：`IAsyncActionFilter` 中**不调用 `next()`** 本身就是一种短路；而同步的 `IActionFilter` 则依赖 `context.Result` 赋值来短路。两者语义略有差异，但效果一致。
 
-### 17.7.3 关键细节与易错点
+#### 17.7.2.3 关键细节与易错点
 
 1. **`OnActionExecuted` 仍会执行**
    短路只跳过 Action 方法及**后续**过滤器，但**当前过滤器自身的 `OnActionExecuted` 依然会被调用**。因此不要在 `OnActionExecuted` 里假设 Action 一定执行过。
@@ -11667,7 +11687,7 @@ public class AsyncShortCircuitFilter : IAsyncActionFilter
 4. **异常过滤器不受影响**
    短路是"正常"流程，不触发异常；若需要走异常处理，应 `throw` 而非赋值 Result。
 
-### 17.7.4 短路的典型应用场景
+#### 17.7.2.4 短路的典型应用场景
 
 - **参数/模型校验失败**：直接返回 `400 BadRequest`
 - **权限/身份预检**：返回 `401` / `403`
@@ -11675,7 +11695,7 @@ public class AsyncShortCircuitFilter : IAsyncActionFilter
 - **限流/熔断**：返回 `429 Too Many Requests`
 - **特性开关（Feature Flag）关闭**：返回维护提示
 
-### 17.7.5 短路小结
+#### 17.7.2.5 操作过滤器短路小结
 
 | 要点 | 说明 |
 |------|------|

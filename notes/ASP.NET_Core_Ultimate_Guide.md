@@ -10442,6 +10442,7 @@ public class MyAuthFilter : IAuthorizationFilter
 Resource Filters 最显著的能力是**短路管道**。如果它在执行阶段设置了结果，就能直接跳过后续的模型绑定、操作执行等大部分流程，这在缓存命中或提前拒绝请求时非常高效。
 
 除了短路，它还有以下典型应用场景：
+
 *   **控制表单读取**：可以防止模型绑定访问表单数据。
 *   **大文件上传**：用于拦截或处理大文件上传，避免表单数据被一次性读入内存造成压力。
 
@@ -10744,26 +10745,291 @@ public class MyFilter : IActionFilter, IOrderedFilter
 
 ### 17.2.4 异常过滤器（Exception Filter）
 
-用于处理未捕获的异常，统一异常响应格式。
+异常过滤器专门用于**集中处理 Action 执行阶段抛出的未处理异常**，是实现统一异常响应的常用手段。
+
+![2026-12-06-19-18-21](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-19-18-21.png)
+
+![2026-12-06-19-18-30](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-19-18-30.png)
+
+![2026-12-06-19-18-39](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-06-19-18-39.png)
+
+#### 17.2.4.1 执行时机与作用范围
+
+```
+Action 执行 → Result 执行
+        ↓ 抛出异常
+   Exception Filter 捕获
+        ↓
+   context.ExceptionHandled = true → 返回处理后的结果
+                                 = false → 异常继续向上抛（500）
+```
+
+**重要边界：**
+- ✅ 能捕获：**Action 方法**、**Action 过滤器**、**结果过滤器**中抛出的异常（即 Action 执行之后、结果执行之前的阶段）
+- ❌ 不能捕获：**模型绑定**、**授权/资源过滤器**、**路由匹配**、**中间件**中的异常
+- 未处理的异常最终由 `ExceptionHandlerMiddleware`（如 `app.UseExceptionHandler`）兜底
+
+#### 17.2.4.2 接口定义
+
+```csharp
+public interface IExceptionFilter : IFilterMetadata
+{
+    void OnException(ExceptionContext context);
+}
+
+// 异步版本（.NET Core 中异常过滤器只有同步接口，但可用 IAsyncExceptionFilter）
+public interface IAsyncExceptionFilter : IFilterMetadata
+{
+    Task OnExceptionAsync(ExceptionContext context);
+}
+```
+
+#### 17.2.4.3 `ExceptionContext` 关键属性
+
+| 属性 | 说明 |
+|------|------|
+| `Exception` | 捕获到的异常对象 |
+| `ExceptionHandled` | 设为 `true` 表示已处理，异常不再向上抛 |
+| `Result` | 设置返回给客户端的结果（`IActionResult`） |
+| `HttpContext` | 请求上下文 |
+| `ActionDescriptor` | 当前 Action 元数据 |
+
+> **注意**：只有当 `ExceptionHandled = true` 且设置了 `Result`，才会返回自定义响应；否则异常继续冒泡到中间件，返回 500。
+
+#### 17.2.4.4 实现示例
 
 ```csharp
 public class GlobalExceptionFilter : IExceptionFilter
 {
+    private readonly ILogger<GlobalExceptionFilter> _logger;
+
+    public GlobalExceptionFilter(ILogger<GlobalExceptionFilter> logger)
+        => _logger = logger;
+
     public void OnException(ExceptionContext context)
     {
-        context.Result = new ObjectResult(new
-        {
-            Error = context.Exception.Message,
-            TraceId = context.HttpContext.TraceIdentifier
-        })
-        { StatusCode = 500 };
+        _logger.LogError(context.Exception, "捕获未处理异常");
 
-        context.ExceptionHandled = true; // 标记已处理
+        if (context.Exception is BusinessException be)
+        {
+            context.Result = new ObjectResult(new
+            {
+                code = be.Code,
+                message = be.Message
+            })
+            { StatusCode = StatusCodes.Status400BadRequest };
+        }
+        else
+        {
+            context.Result = new ObjectResult(new
+            {
+                code = 500,
+                message = "服务器内部错误"
+            })
+            { StatusCode = StatusCodes.Status500InternalServerError };
+        }
+
+        context.ExceptionHandled = true;   // 关键：标记已处理
     }
 }
 ```
 
+#### 17.2.4.5 注册方式
+
+**1. 全局注册（最常见）**
+
+```csharp
+// Program.cs
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<GlobalExceptionFilter>();   // 走 DI
+});
+```
+
+**2. 控制器/Action 级特性**
+
+```csharp
+[ServiceFilter(typeof(GlobalExceptionFilter))]
+public class OrderController : Controller { ... }
+```
+
+> 异常过滤器通常**全局注册**，粒度太细意义不大——因为任何异常都应被统一兜底。
+
+#### 17.2.4.6 典型用途
+
+- 统一 API 错误响应格式（`code` / `message` / `traceId`）
+- 将业务异常映射为对应 HTTP 状态码
+- 记录异常日志、埋点告警
+- 敏感信息脱敏（生产环境不返回堆栈）
+
+#### 17.2.4.7 与中间件异常处理的关系
+
+| 方式 | 适用范围 |
+|------|----------|
+| **异常过滤器** | 仅 MVC Action 管道内的异常 |
+| **`UseExceptionHandler` 中间件** | 整个请求管道（含模型绑定、路由等） |
+
+**实践中常"双保险"：**
+- 过滤器负责把业务异常转成友好的 `IActionResult`
+- 中间件负责兜底所有漏网异常（含过滤器外、非 MVC 请求）
+
+#### 17.2.4.8 注意事项
+
+- **必须设置 `ExceptionHandled = true`**，否则异常照样冒泡。
+- **无法捕获模型绑定异常**（如 JSON 反序列化失败），这类需用 `ApiBehaviorOptions` 或中间件处理。
+- **无法捕获中间件/路由/授权阶段的异常**。
+- **无法改写已开始响应的状态**：如果结果已部分写入响应流，设置 `Result` 可能无效。
+- **异步接口**：`IAsyncExceptionFilter` 实际在 MVC 内部仍按同步调用处理，优先实现 `IExceptionFilter` 即可。
+- **生产环境**：注意区分环境返回详细堆栈（`Development`）还是脱敏信息（`Production`）。
+
+#### 17.2.4.9 简要对比例子
+
+| 场景 | 是否触发异常过滤器 |
+|------|-------------------|
+| Action 抛 `throw new Exception()` | ✅ |
+| Action 过滤器抛异常 | ✅ |
+| 结果过滤器（如视图渲染）抛异常 | ✅ |
+| 模型绑定失败（[FromBody] 反序列化错误） | ❌ |
+| 授权失败（401/403） | ❌ |
+| 路由未匹配（404） | ❌ |
+| 中间件抛异常 | ❌ |
+
+一句话总结：**异常过滤器 = 针对 MVC Action 管道的统一异常出口，配合异常处理中间件形成完整兜底**。
+
 > 异常过滤器**不能捕获**：模型绑定异常、中间件异常、Action 结果序列化异常。全局异常建议同时使用中间件。
+
+#### 17.2.4.10 异常过滤器答疑解惑
+
+---
+
+**为什么有些教材和文档说明中指出Exception Filter可以捕获模型绑定阶段抛出的异常呢？**
+
+之前得到的结论“异常过滤器无法捕获模型绑定阶段的异常”在**绝大多数实际场景下是正确的**，但有些教材的说法也并非完全错误。这种矛盾源于**官方文档的表述与框架实际默认行为之间存在一个微妙的“时间差”**。
+
+*教材的依据：官方文档的“字面表述”*
+
+很多教材（以及一些技术博客）会直接引用微软官方文档的原文。在 ASP.NET Core 的官方文档中，关于异常过滤器的说明确实明确写着，它可以处理发生在以下阶段的未处理异常：
+
+> “Handle unhandled exceptions that occur in Razor Page or controller creation, **model binding**, action filters, or action methods.” 
+
+部分开发者甚至通过测试验证了这一点，表示用 `IExceptionFilter` 确实捕获到了模型绑定阶段的异常。因此，教材的编写者如果仅依据官方文档的字面描述，就会得出“异常过滤器可以捕获模型绑定异常”的结论。
+
+*现实的复杂性：框架的“默认拦截”机制*
+
+然而，在实际开发中（尤其是 Web API 场景），你很可能根本等不到异常过滤器出手，异常就已经被框架“消化”掉了。
+
+关键在于 ASP.NET Core 的**默认行为**。对于带有 `[ApiController]` 特性的控制器，当模型绑定或验证失败时，框架内置的 `ModelStateInvalidFilter` 会**自动短路请求**，直接返回一个标准的 400 Bad Request 响应。这个过程**并不会抛出异常**。
+
+既然没有异常被抛出，异常过滤器自然就没有机会执行。这就是为什么很多开发者在实践中发现“过滤器根本抓不到模型绑定错误”的原因——**不是过滤器抓不到异常，而是框架默认根本不产生这个异常**。
+
+*总结*
+
+所以，更准确的结论是：
+
+1.  **从机制上说**：异常过滤器在管道中的位置，**理论上**可以覆盖模型绑定阶段（这是官方文档表述的依据）。
+2.  **从实践上说**：由于框架默认的模型验证拦截机制，模型绑定失败通常**不会以异常形式**出现，因此过滤器在默认配置下**通常不会**被触发。
+
+如果你确实需要在一个地方统一处理模型绑定错误，要么像一些文章建议的那样，关闭默认拦截（设置 `SuppressModelStateInvalidFilter = true`），让错误以异常形式抛出；要么就使用异常处理中间件，它的覆盖范围比过滤器更广。
+
+---
+
+**单看管道顺序，异常过滤器存在于结果过滤器之前，可为什么结果过滤器抛出的异常能被异常过滤器捕获？**
+
+你观察得很敏锐，这里确实存在一个**执行顺序上的表面矛盾**。让我把它拆开讲清楚。
+
+*先理清执行顺序*
+
+MVC 管道的实际顺序是：
+
+```
+Action Filters (OnActionExecuting)
+  → Action 方法
+→ Action Filters (OnActionExecuted)
+  → Exception Filters (OnException)      ← 注意：异常过滤器在这里
+    → Result Filters (OnResultExecuting)
+      → Result 执行（视图渲染 / JSON 序列化）
+    → Result Filters (OnResultExecuted)
+```
+
+单看这个顺序，异常过滤器**确实在结果过滤器之前**。那么“结果过滤器抛异常能被异常过滤器捕获”怎么可能成立？答案是：**MVC 内部用 try/catch 把整段包裹起来，异常是在 catch 块里才交给异常过滤器处理的。**
+
+*关键：MVC 源码里的 try/catch 结构*
+
+在 `ResourceInvoker.InvokeFilterPipelineAsync` 中，MVC 大致是这样组织的（简化）：
+
+```csharp
+try
+{
+    // 执行 Action Filters + Action 方法
+    await InvokeActionMethodAsync();
+
+    // 执行 Result Filters + Result
+    await InvokeAlwaysRunResultFiltersAsync();   // 含 Result Filter 与 Result 执行
+}
+catch (Exception ex)
+{
+    // 异常发生后才进入异常过滤器
+    await InvokeExceptionFiltersAsync(ex);
+}
+```
+
+所以真实流程是：
+
+1. 先正常走 Action → ActionFilter → **ResultFilter/Result**；
+2. 如果**结果过滤器或结果执行阶段**抛出异常，被外层 `catch` 捕获；
+3. 在 `catch` 块里，才**回头调用异常过滤器的 `OnException`**。
+
+也就是说，异常过滤器**不是**在时间线上“先于结果过滤器运行”，而是**它的调用被延迟到了 catch 块中**。顺序图里“Exception Filters 在 Result Filters 之前”只是**静态的管道声明顺序**，实际触发要靠异常发生。你之前的疑问正是把“声明顺序”误当成“必然执行顺序”了。
+
+*一个具体例子*
+
+```csharp
+public class MyResultFilter : IResultFilter
+{
+    public void OnResultExecuting(ResultExecutingContext context)
+    {
+        throw new InvalidOperationException("结果过滤器抛异常");
+    }
+    public void OnResultExecuted(ResultExecutedContext context) { }
+}
+
+public class MyExceptionFilter : IExceptionFilter
+{
+    public void OnException(ExceptionContext context)
+    {
+        // 这里能收到上面那个 InvalidOperationException
+        context.Result = new ObjectResult("已处理") { StatusCode = 500 };
+        context.ExceptionHandled = true;
+    }
+}
+```
+
+运行结果：`MyExceptionFilter.OnException` **确实会被调用**，`context.Exception` 就是结果过滤器抛出的那个异常。
+
+原因是：`OnResultExecuting` 在 `try` 块内执行，抛出后进入 `catch`，然后 `InvokeExceptionFiltersAsync` 被调用。
+
+*为什么会有“结果过滤器异常能被捕获”与“异常过滤器在前”并存的错觉*
+
+| 视角 | 描述 |
+|------|------|
+| **声明/管道顺序** | Exception Filter 定义在 Result Filter 之前 |
+| **实际执行顺序** | 正常路径下 Result Filter 先跑；一旦抛异常，才跳转到 Exception Filter |
+| **本质** | 异常过滤器是“**异常发生后的回调**”，不是“流程中必然经过的节点” |
+
+异常过滤器更像是一个**兜底的 handler**，而不是顺序链条上一个必然执行的环节。它的 `OnException` 只有在 `try` 块里真的抛出异常时才会被调用。这也解释了为什么它“排在前面”却能处理“排在后面”的异常。
+
+*需要留意的边界（回到之前的对比表）*
+
+- **能捕获**：Action 方法、Action 过滤器、**Result 过滤器（OnResultExecuting/OnResultExecuted）**、Result 执行（视图渲染、序列化）中的异常 —— 因为它们都在同一个 `try` 块里。
+- **不能捕获**：模型绑定、授权、资源过滤器、路由、中间件 —— 这些要么在 `try` 之外，要么在 MVC 管道之外。
+
+> 补充一点细节：如果异常发生在 `OnResultExecuting` 中，此时原 Result 尚未真正执行，异常过滤器设置新 `Result` 是有效的；如果异常发生在**结果已经开始写入响应流之后**（如视图渲染到一半），再设置 `Result` 可能因响应已开始而无效，这一点在实践中要注意。
+
+*一句话总结*
+
+异常过滤器“排在结果过滤器之前”只是**管道声明顺序**；真正让它能捕获结果过滤器异常的，是 **MVC 在 `ResourceInvoker` 中用 `try/catch` 把 Action 与 Result 两段都包住，异常发生后在 `catch` 里回调异常过滤器**。所以“异常过滤器在前”与“能捕获后面阶段的异常”并不矛盾——**它是异常驱动的回调，而非顺序驱动的节点**。
+
+---
 
 ### 17.2.5 结果过滤器（Result Filter）
 

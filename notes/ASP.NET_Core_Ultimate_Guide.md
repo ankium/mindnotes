@@ -11759,7 +11759,7 @@ builder.Services.AddControllers(options =>
 ![2026-12-07-00-39-28](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-39-28.png)
 
 
-## 17.9 过滤器覆盖
+## 17.9 过滤器覆盖 Filter Overrides
 
 假设我们在控制器级别或全局级别应用了过滤器，但我们希望跳过特定操作方法的过滤器执行（比如说，在控制器中有两个操作1和2，但我们不希望对操作2执行该过滤器），这个概念被称为过滤器覆盖。
 
@@ -11814,3 +11814,29 @@ public class PersonAlwaysRunResultFilter : IAlwaysRunResultFilter
 }
 
 ```
+
+## 17.10 服务过滤器 ServiceFilter
+
+在 ASP.NET Core 中有两个Attribute可用于将过滤器应用于特定操作方法或控制器，分别是`ServiceFilter` 和 `TypeFilter`。
+
+![2026-12-08-15-23-18](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-15-23-18.png)
+
+`ServiceFilter` 和 `TypeFilter` 的核心区别在于**过滤器实例的创建方式**：`ServiceFilter` 严格从依赖注入（DI）容器中获取已注册的实例，而 `TypeFilter` 则通过 `ObjectFactory` 动态实例化类型，无需预先注册。
+
+### 17.10.1 核心差异对比
+
+![2026-12-08-15-23-29](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-15-23-29.png)
+
+![2026-12-08-15-23-39](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-15-23-39.png)
+
+*   **依赖注册要求**：`ServiceFilter` **必须**在 `Program.cs` 中注册过滤器类型，否则会抛出异常；`TypeFilter` **不需要**注册过滤器本身，但其构造函数依赖的服务仍需在 DI 中可用。
+*   **实例化来源**：`ServiceFilter` 直接从 DI 容器解析，受注册时指定的生命周期（如 Scoped、Singleton）管理；`TypeFilter` 使用 `Microsoft.Extensions.DependencyInjection.ObjectFactory` 来创建实例，不走容器的常规解析流程。
+*   **构造函数传参**：`ServiceFilter` 不支持在特性上直接传递自定义参数；`TypeFilter` 支持通过 `Arguments` 属性将额外的参数传递给过滤器的构造函数。
+*   **生命周期控制**：`ServiceFilter` 可以精确控制（如注册为单例）；`TypeFilter` 创建的实例生命周期不受 DI 容器严格控制，通常为每次请求创建新实例。
+
+### 17.10.2 选型建议
+
+*   **优先使用 `ServiceFilter`**：当你希望过滤器完全纳入 DI 生命周期管理（例如过滤器本身依赖了 Scoped 服务，或希望复用单例实例）时，这是更规范的做法。
+*   **考虑使用 `TypeFilter`**：当你需要向过滤器传递运行时参数，或者不想为了使用过滤器而在 DI 中增加额外的注册代码时，`TypeFilter` 更为灵活。
+
+**如果你希望进一步了解如何通过 `TypeFilter` 的 `Arguments` 属性传递具体参数，或者想确认过滤器在依赖 Scoped 服务时的注意事项，可以告诉我。**

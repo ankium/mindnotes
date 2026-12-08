@@ -11839,4 +11839,57 @@ public class PersonAlwaysRunResultFilter : IAlwaysRunResultFilter
 *   **优先使用 `ServiceFilter`**：当你希望过滤器完全纳入 DI 生命周期管理（例如过滤器本身依赖了 Scoped 服务，或希望复用单例实例）时，这是更规范的做法。
 *   **考虑使用 `TypeFilter`**：当你需要向过滤器传递运行时参数，或者不想为了使用过滤器而在 DI 中增加额外的注册代码时，`TypeFilter` 更为灵活。
 
-**如果你希望进一步了解如何通过 `TypeFilter` 的 `Arguments` 属性传递具体参数，或者想确认过滤器在依赖 Scoped 服务时的注意事项，可以告诉我。**
+
+## 17.11 过滤器特性类 Filter Attribute Classes
+
+> 所有过滤器接口，如IActionFilter或IAsyncActionFilter以及其他所有过滤器接口，都共同实现一个接口：IFilterMetadata，只有这样，它们才被视为过滤器接口。在内部，要使过滤器类作为过滤器工作，需要IFilterMetadata，因为在内部调用之前，你的过滤器类会被类型转换为IFilterMetadata。
+
+**实现过滤器接口IActionFilter与继承自过滤器特性类ActionFilterAttribute之间的区别**
+
+在 ASP.NET Core 中，实现过滤器接口（如 `IActionFilter`）与继承过滤器特性类（如 `ActionFilterAttribute`）的核心区别在于**过滤器元数据的发现方式与注册机制**，这直接影响过滤器能否被框架自动识别以及如何应用。
+
+![2026-12-08-20-49-30](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-20-49-30.png)
+
+![2026-12-08-20-49-50](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-20-49-50.png)
+
+![2026-12-08-20-50-27](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-20-50-27.png)
+
+![2026-12-08-20-51-11](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-20-51-11.png)
+
+![2026-12-08-20-52-05](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-20-52-05.png)
+
+### 17.11.1 核心差异对比
+
+| 维度 | 实现过滤器接口 | 继承过滤器特性类 |
+| :--- | :--- | :--- |
+| **本质** | 纯接口实现，类本身不是特性 | 类继承自 `Attribute`（如 `ActionFilterAttribute`），本身是特性 |
+| **应用方式** | 不能直接标注在控制器/Action 上，需通过 `ServiceFilter`、`TypeFilter` 或全局 `AddMvc`/`AddControllers` 的 `Filters` 集合注册 | 可直接以 `[MyFilter]` 形式标注在控制器或 Action 上 |
+| **DI 支持** | 天然适合 DI：注册到容器后，构造函数可注入任意服务 | 传统特性方式实例化时**不经过 DI 容器**，构造函数注入的服务不会被解析（除非配合 `ServiceFilter`/`TypeFilter`） |
+| **发现机制** | 框架通过全局过滤器集合或 `IFilterProvider` 发现 | 框架通过 `Attribute` 反射扫描控制器/Action 上的特性自动发现 |
+| **实例创建** | 由 DI 容器或 `TypeFilter` 的 `ObjectFactory` 创建 | 默认由框架通过反射 `Activator.CreateInstance` 创建（无参构造） |
+| **参数传递** | 构造函数参数由 DI 或 `TypeFilter.Arguments` 提供 | 特性语法天然支持在标注时传递构造参数（如 `[MyFilter("arg")]`） |
+| **生命周期** | 可通过 DI 注册精确控制（Scoped/Singleton/Transient） | 默认每次请求由框架创建，生命周期不受 DI 管理 |
+| **适用场景** | 需要依赖注入、需要精确控制生命周期、全局过滤器 | 简单无依赖的过滤器、需要以特性形式标注在特定控制器/Action 上 |
+
+### 17.11.2 关键点解析
+
+1. **DI 注入是最大分水岭**
+   - 实现接口的过滤器类，若通过 `ServiceFilter` 使用或注册为全局过滤器，构造函数可正常注入服务。
+   - 继承 `ActionFilterAttribute` 的类，若直接以 `[MyFilter]` 标注，框架用 `Activator.CreateInstance` 创建实例，**构造函数注入的服务不会被解析**。若需 DI，仍需配合 `ServiceFilter(typeof(MyFilter))` 或 `TypeFilter` 使用。
+
+2. **特性类也可实现接口**
+   - `ActionFilterAttribute` 本身已实现了 `IActionFilter`、`IResultFilter` 等接口。继承它等于同时获得"特性"身份和接口实现，但**直接标注时仍不走 DI**。
+
+3. **全局过滤器注册**
+   - 实现接口的类可通过 `options.Filters.Add<MyFilter>()` 或 `options.Filters.Add(new MyFilter(...))` 注册为全局过滤器，此时走 DI 解析（`Add<T>` 形式）。
+   - 特性类也可全局注册，但同样建议用 `Add<T>` 形式以走 DI。
+
+4. **执行顺序**
+   - 两者在过滤器管道中的执行顺序由 `Order` 属性决定，与实现方式无关。特性类可通过 `[MyFilter(Order = 1)]` 设置，接口实现类需在类中定义 `Order` 属性或通过注册时指定。
+
+### 17.11.3 选型建议
+
+- **需要依赖注入或精确控制生命周期** → 实现接口，配合 `ServiceFilter` 或全局 `Add<T>` 注册。
+- **简单、无依赖、需标注在特定 Action 上** → 继承 `ActionFilterAttribute`，直接 `[MyFilter]` 使用。
+- **既要特性标注又要 DI** → 继承 `ActionFilterAttribute` 但用 `[ServiceFilter(typeof(MyFilter))]` 标注，或实现接口后用 `[TypeFilter(typeof(MyFilter))]`。
+

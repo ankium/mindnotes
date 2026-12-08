@@ -11757,3 +11757,60 @@ builder.Services.AddControllers(options =>
 如果你需要执行异步操作（如异步写日志、异步修改响应），应使用其对应的异步接口 **`IAsyncAlwaysRunResultFilter`**，它提供了 `OnResultExecutionAsync` 方法，用法与 `IAsyncResultFilter` 类似。
 
 ![2026-12-07-00-39-28](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-07-00-39-28.png)
+
+
+## 17.9 过滤器覆盖
+
+假设我们在控制器级别或全局级别应用了过滤器，但我们希望跳过特定操作方法的过滤器执行（比如说，在控制器中有两个操作1和2，但我们不希望对操作2执行该过滤器），这个概念被称为过滤器覆盖。
+
+![2026-12-08-14-15-09](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-14-15-09.png)
+
+坦白说，在ASP.NET Core中没有直接实现此功能的特性。但有一个可能的变通方法：在过滤器中编写自己的IF语句来识别是否为该过滤器应用了特定Attribute（称为跳过过滤器特性，如SkipFilterAttribute），如果该Attribute应用于操作方法，那么我们就从此方法返回，代码的剩余部分将被跳过。基本上，我们的目标是【跳过应用在特定操作方法上的过滤器的执行】
+
+![2026-12-08-14-15-22](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-14-15-22.png)
+
+**示例**
+
+- 控制器级别应用了PersonAlwaysRunResultFilter过滤器
+
+```csharp
+[TypeFilter(typeof(PersonAlwaysRunResultFilter))]
+public class PersonsController : Controller
+{
+    [Route("/")]
+    [SkipFilter]
+    public async Task<IActionResult> Index(string searchBy, string? searchString, string sortBy = nameof(PersonResponse.PersonName), SortOrderOptions sortOrder = SortOrderOptions.ASC)
+    {
+        ...
+    }
+}
+```
+
+- 定义跳过过滤器
+
+```csharp
+
+public class SkipFilter : Attribute, IFilterMetadata
+{
+}
+
+```
+
+- 在其他过滤器中判断操作方法是否应用了SkipFilter
+
+```csharp
+
+public class PersonAlwaysRunResultFilter : IAlwaysRunResultFilter
+{
+    public void OnResultExecuted(ResultExecutedContext context){}
+
+    public void OnResultExecuting(ResultExecutingContext context)
+    {
+        if (context.Filters.OfType<SkipFilter>().Any())
+        {
+            return;
+        }
+    }
+}
+
+```

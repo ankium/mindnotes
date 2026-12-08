@@ -11893,3 +11893,31 @@ public class PersonAlwaysRunResultFilter : IAlwaysRunResultFilter
 - **简单、无依赖、需标注在特定 Action 上** → 继承 `ActionFilterAttribute`，直接 `[MyFilter]` 使用。
 - **既要特性标注又要 DI** → 继承 `ActionFilterAttribute` 但用 `[ServiceFilter(typeof(MyFilter))]` 标注，或实现接口后用 `[TypeFilter(typeof(MyFilter))]`。
 
+## 17.12 过滤器工厂 IFilterFactory
+
+`ActionFilterAttribute` 和 `IFilterFactory` 的本质区别在于：前者是一个**具体的过滤器基类**，用于直接编写过滤逻辑；后者是一个**工厂接口**，用于解决过滤器在需要依赖注入（DI）时的实例创建问题。
+
+![2026-12-08-23-24-33](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-08-23-24-33.png)
+
+### 17.12.1 核心差异对比
+
+**定位与角色**
+*   **ActionFilterAttribute**：抽象基类。继承它并重写方法，即可直接实现一个动作过滤器。它本身也是特性（Attribute），可直接标注在控制器或 Action 上。
+*   **IFilterFactory**：工厂接口。它不执行过滤逻辑，而是负责在运行时创建真正的过滤器实例。`TypeFilterAttribute` 和 `ServiceFilterAttribute` 都是它的内置实现。
+
+**依赖注入 (DI) 支持**
+*   **ActionFilterAttribute**：**直接标注时不支持构造函数注入**。框架通过反射创建实例，无法解析构造函数中的 DI 服务。若需 DI，必须配合 `[ServiceFilter]` 或 `[TypeFilter]` 使用。
+*   **IFilterFactory**：**天生为 DI 设计**。其 `CreateInstance(IServiceProvider)` 方法接收服务提供程序，允许你从容器中解析依赖或手动创建实例，是实现带 DI 功能的过滤器特性的核心机制。
+
+**参数传递**
+*   **ActionFilterAttribute**：支持通过特性语法传递构造参数（如 `[MyFilter("arg")]`），参数值在编译时确定。
+*   **IFilterFactory**：同样支持传递参数（例如 `TypeFilterAttribute` 的 `Arguments` 属性），提供了更大的灵活性，允许在创建实例时传递运行时参数。
+
+**复用性控制 (`IsReusable`)**
+*   **ActionFilterAttribute**：无此概念。其生命周期由使用方式决定（直接标注时通常每次请求创建）。
+*   **IFilterFactory**：通过 `IsReusable` 属性提供复用性“提示”。**仅当**过滤器完全无状态且不依赖 Scoped/Transient 服务时，才应返回 `true`，以允许跨请求复用实例。
+
+### 17.12.2 如何选择
+
+*   **选 `ActionFilterAttribute`**：你的过滤器**没有**构造函数依赖，或者你打算配合 `[ServiceFilter]` / `[TypeFilter]` 来使用它。这是编写简单、直接过滤逻辑最常见的方式。
+*   **选 `IFilterFactory`**：你需要创建一个**自定义的特性**，该特性在作为特性使用时（如 `[MyCustomFilter]`），能够自动通过 DI 解析其内部真实过滤器的依赖。它相当于让你能自定义一个“智能”的特性，在幕后帮你完成 DI 组装。

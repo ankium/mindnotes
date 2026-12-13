@@ -11921,3 +11921,351 @@ public class PersonAlwaysRunResultFilter : IAlwaysRunResultFilter
 
 *   **选 `ActionFilterAttribute`**：你的过滤器**没有**构造函数依赖，或者你打算配合 `[ServiceFilter]` / `[TypeFilter]` 来使用它。这是编写简单、直接过滤逻辑最常见的方式。
 *   **选 `IFilterFactory`**：你需要创建一个**自定义的特性**，该特性在作为特性使用时（如 `[MyCustomFilter]`），能够自动通过 DI 解析其内部真实过滤器的依赖。它相当于让你能自定义一个“智能”的特性，在幕后帮你完成 DI 组装。
+
+## 17.13 过滤器与中间件
+
+在 ASP.NET Core 中，过滤器与中间件的根本区别在于**所处的层级与上下文**：中间件位于更底层的应用请求管道，处理所有请求；而过滤器是 MVC 框架内部机制，仅在请求被路由到控制器/动作后，在 MVC 管道中运行。
+
+### 17.13.1 核心差异对比
+
+**所属层级与范围**
+*   **中间件**：属于 ASP.NET Core 应用基础管道，对**所有**进入应用的 HTTP 请求生效，包括静态文件、API、MVC 页面等。
+*   **过滤器**：属于 MVC/Web API 框架内部，仅对**路由到控制器或 Razor Page** 的请求生效。
+
+**上下文感知能力**
+*   **中间件**：运行在较低层级，**无法直接访问** MVC 特有的概念，如模型绑定结果、`ActionDescriptor`、`IActionResult` 等。
+*   **过滤器**：深度集成于 MVC 管道，可以访问丰富的 MVC 上下文，例如模型状态、动作参数、即将执行的 `IActionResult` 等。
+
+**执行时机**
+*   **中间件**：在请求进入路由和端点之前执行，可处理认证、CORS、静态文件等全局性基础逻辑。
+*   **过滤器**：在 MVC 选定要执行的 Action **之后**才运行，细分为授权、资源、动作、结果、异常等阶段，可精确介入 Action 执行前后。
+
+**核心用途**
+*   **中间件**：处理与业务逻辑无关的**基础设施级**横切关注点，如全局异常处理、HTTPS 重定向、请求日志、静态文件服务。
+*   **过滤器**：处理与**具体 Action 业务**相关的横切关注点，如针对特定 Action 的模型验证、结果格式化、业务级授权。
+
+### 17.13.2 选型建议
+
+*   **优先使用中间件**：当你需要处理的功能**不依赖 MVC 上下文**，且需要对应用内所有请求（或大部分请求）生效时。例如：全局的请求计时、CORS 策略、安全头注入。
+*   **使用过滤器**：当你需要根据**具体的 Action 或控制器**来决定行为，或者需要访问模型绑定后的数据、修改即将返回的 `IActionResult` 时。例如：验证特定 Action 的输入模型、为特定 API 响应添加自定义头。
+
+# 第18章 异常处理 Exception
+
+## 18.1 异常处理中间件 Exception Handling Middleware
+
+![2026-12-12-21-42-30](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-12-21-42-30.png)
+
+![2026-12-12-21-42-40](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-12-21-42-40.png)
+
+在 ASP.NET Core 中，异常处理中间件相比异常过滤器，**最核心的优势在于捕获范围更广、层次更深**。微软官方文档也明确建议，大多数情况下优先使用异常处理中间件，仅在需要针对特定 MVC 操作进行差异化处理时才考虑过滤器。
+
+### 18.1.1 捕获范围：全局管道 vs. 仅 MVC 内部
+
+这是两者最本质的区别。
+
+*   **异常处理中间件**：位于 HTTP 请求管道中，能够捕获**整个请求生命周期**内发生的异常。这包括中间件自身、路由、模型绑定、控制器/Action、视图渲染，甚至静态文件处理或依赖注入（DI）解析阶段抛出的异常。它不局限于 MVC 框架。
+*   **异常过滤器**：属于 MVC/Razor Pages 框架的一部分。它只能捕获在执行**控制器操作（Action）或其他 MVC 过滤器**时发生的异常。对于进入 MVC 管道之前（如中间件或 DI 解析阶段）或离开 MVC 管道之后发生的异常，它无能为力。
+
+### 18.1.2 处理时机与灵活性：更早介入，控制力更强
+
+中间件在管道中注册的位置决定了它能更早地“兜底”。
+
+*   **中间件**：你可以将其配置在管道的最外层（靠前），从而确保任何后续组件抛出的异常都能被它捕获。这提供了更强的控制力，例如可以在异常发生时统一记录日志、上报监控或清理资源。
+*   **过滤器**：它处于 MVC 框架内部，触发时机相对较晚。虽然它能访问 MVC 特有的上下文（如 ActionDescriptor、ModelState），但这把“双刃剑”也意味着它的作用域被限制在了 MVC 内部。如果过滤器将异常标记为已处理（`ExceptionHandled = true`），更外层的中间件就不会再处理它；反之，如果过滤器未处理，异常会继续向上冒泡，最终仍可能被中间件捕获。
+
+### 18.1.3 官方推荐与适用场景
+
+*   **优先使用中间件**：对于绝大多数 API 或 Web 应用，统一的全局异常处理（如使用内置的 `UseExceptionHandler` 或 .NET 8+ 的 `IExceptionHandler`）是首选方案。它配置简单，能确保无论请求从何处出错，都能返回一致的错误响应格式。
+*   **过滤器的“自留地”**：异常过滤器并非无用。当你**确实需要**根据不同的控制器或 Action 采取完全不同的错误处理逻辑时（例如，某个特定的 Action 需要返回完全自定义的、与其他接口不一致的错误结构），过滤器才是合适的选择。
+
+**总结**：如果你追求的是“**一个地方处理所有问题**”的全局健壮性，中间件是更优解；如果你需要的是“**针对 MVC 特定动作的精细化、差异化处理**”，过滤器可以作为补充。
+
+### 18.1.4 自定义异常处理中间件
+
+这是自定义异常处理中间件的传统方案，也是最直接的方式，通过编写一个中间件类，在 InvokeAsync 方法中捕获后续管道抛出的异常，并直接写入响应。
+
+**实现步骤：**
+
+- 编写中间件类：构造函数注入 RequestDelegate 和 ILogger。在 InvokeAsync 中使用 try-catch。
+
+- 注册中间件：在 Program.cs 中调用 app.UseMiddleware<YourMiddleware>()。
+
+**示例代码：**
+
+```csharp
+public class ExceptionHandlingMiddleware
+{
+    private readonly RequestDelegate _next;
+    private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+
+    public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
+    {
+        _next = next;
+        _logger = logger;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await _next(context);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "发生未处理异常");
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsJsonAsync(new { error = "服务器内部错误" });
+        }
+    }
+}
+// 注册：app.UseMiddleware<ExceptionHandlingMiddleware>();
+```
+
+**避坑提示：**
+
+- 不要将中间件注册为服务：中间件不需要 AddSingleton 或 AddScoped，直接使用 UseMiddleware 即可，否则可能导致依赖注入验证错误。
+
+- 避免重复处理：如果使用了自定义中间件，就不要再同时配置 app.UseExceptionHandler，二者选其一即可。
+
+## 18.2 自定义异常类 Custom Exception Class
+
+![2026-12-12-21-42-57](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-12-21-42-57.png)
+
+![2026-12-12-21-43-07](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-12-21-43-07.png)
+
+在 ASP.NET Core 中自定义异常类，目的是把"业务/领域错误"与"系统错误"区分开，并携带结构化信息（错误码、HTTP 状态码、附加数据等），再由全局异常处理统一转成响应。
+
+### 18.2.1 为什么要自定义异常类
+
+1. 框架内置异常（ArgumentException、InvalidOperationException 等）语义太泛，无法表达业务错误。
+
+2. 需要携带错误码、HTTP 状态码、字段级错误、本地化消息等结构化信息。
+
+3. 便于在全局中间件中分类处理：业务异常返回 4xx，系统异常返回 5xx 并记录完整日志。
+
+### 18.2.2 基础自定义异常类
+
+```csharp
+public class AppException : Exception
+{
+    public string Code { get; }
+    public int StatusCode { get; }
+
+    public AppException(string message, string code = "APP_ERROR", int statusCode = 400)
+        : base(message)
+    {
+        Code = code;
+        StatusCode = statusCode;
+    }
+
+    // 保留内层异常，便于定位根因（InnerException）
+    public AppException(string message, Exception innerException,
+                        string code = "APP_ERROR", int statusCode = 400)
+        : base(message, innerException)
+    {
+        Code = code;
+        StatusCode = statusCode;
+    }
+}
+```
+
+**要点：**
+
+- 继承 Exception，至少提供 message 和 message + innerException 两个构造函数（序列化场景需要）。
+
+- 把 Code、StatusCode 作为只读属性，避免外部篡改。
+
+- 通过 innerException 保留底层原因，日志里用"下钻到根因"记录。
+
+### 18.2.3 派生具体业务异常
+
+按领域细分，便于 catch/when 精确分流：
+
+```csharp
+public class NotFoundException : AppException
+{
+    public NotFoundException(string message, string code = "NOT_FOUND")
+        : base(message, code, StatusCodes.Status404NotFound) { }
+}
+
+public class ValidationException : AppException
+{
+    public IDictionary<string, string[]> Errors { get; }
+
+    public ValidationException(IDictionary<string, string[]> errors, string message = "参数校验失败")
+        : base(message, "VALIDATION_ERROR", StatusCodes.Status400BadRequest)
+    {
+        Errors = errors;
+    }
+}
+
+public class ForbiddenException : AppException
+{
+    public ForbiddenException(string message, string code = "FORBIDDEN")
+        : base(message, code, StatusCodes.Status403Forbidden) { }
+}
+
+public class ConflictException : AppException
+{
+    public ConflictException(string message, string code = "CONFLICT")
+        : base(message, code, StatusCodes.Status409Conflict) { }
+}
+```
+如果不想为每种状态码建类，也可以只用一个 AppException + 传入不同 statusCode，按团队规模取舍。
+
+### 18.2.4 在业务代码中抛出
+
+```csharp
+public async Task<Order> GetOrderAsync(int id)
+{
+    var order = await _db.Orders.FindAsync(id);
+    if (order is null)
+        throw new NotFoundException($"订单 {id} 不存在");
+    return order;
+}
+
+// 包装底层异常，保留根因
+try
+{
+    await _db.SaveChangesAsync();
+}
+catch (DbUpdateException ex)
+{
+    throw new AppException("保存订单失败", ex, "DB_SAVE_FAILED", 500);
+}
+```
+
+### 18.2.5 自定义异常类小结
+
+- 定义 AppException 基类（带 Code、StatusCode、支持 innerException），再按领域派生 NotFoundException、ValidationException 等。
+
+- 业务代码抛具体异常，包装时保留内层原因。
+
+## 18.3 内置异常处理器 UseExceptionHandler
+
+![2026-12-12-21-43-18](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-12-21-43-18.png)
+
+`UseExceptionHandler()` 是 ASP.NET Core 中用于处理**未处理异常**的中间件。它的核心作用是：捕获请求管道后续环节中抛出的、未被其他代码捕获的异常，记录日志，并引导请求进入一个备用的处理管道（通常是错误页面），从而避免将原始异常细节直接暴露给用户。
+
+### 18.3.1 核心工作机制
+
+该中间件主要执行以下操作：
+
+1.  **捕获与记录**：拦截管道中所有未处理的异常，并自动记录日志。
+2.  **重新执行请求**：将请求的路径修改为指定的错误处理路径（如 `/Error`），并在备用的管道中**重新执行**该请求。如果响应已经开始发送，则不会重新执行。
+3.  **异常传递**：如果备用管道（错误处理页面本身）又抛出了新的异常，中间件会重新抛出**原始异常**，而不是新异常，以确保根因不丢失。
+
+### 18.3.2 主要配置方式
+
+它通常有三种用法，适用于不同场景：
+
+*   **重定向到错误页**：`app.UseExceptionHandler("/Error");`
+    这是最常见的用法。请求出错后，路径被重置为 `/Error`，然后执行对应的 MVC 控制器或 Razor Page 来渲染友好的错误页面。
+*   **Lambda 自定义响应**：`app.UseExceptionHandler(errorApp => { ... });`
+    适用于 API 场景。可以直接在委托中访问异常信息（通过 `IExceptionHandlerPathFeature`），并直接写出自定义的 JSON 或文本响应，无需重定向。
+*   **配合 `IExceptionHandler` 使用**：在 .NET 8+ 中，你可以注册 `IExceptionHandler` 实现类来处理特定异常。但**必须**调用 `UseExceptionHandler()` 来激活这个中间件，否则注册的处理器永远不会被调用。此时，`UseExceptionHandler` 需要提供一个回退方案（如错误路径或 `AddProblemDetails`），以防自定义处理器无法处理该异常。
+
+### 18.3.3 使用时的重要限制
+
+由于该中间件会**重新执行**请求管道，你需要注意以下几点：
+
+*   **HTTP 方法复用**：重新执行时会使用**原始的 HTTP 方法**（如 POST）。如果你的错误页只允许 GET（`[HttpGet]`），那么 POST 请求出错后将无法显示该错误页。建议错误处理端点不要限制 HTTP 谓词。
+*   **请求体重读**：如果原始请求包含 Body（如表单数据），在重新执行时 Body 流可能已被读取。中间件本身不负责缓存，需要开发者确保 Body 可重读（如启用请求缓冲）。
+*   **环境区分**：在生产环境中使用它来展示友好页面；在开发环境中，通常应改用 `UseDeveloperExceptionPage()` 来获取详细的堆栈跟踪信息。
+
+## 18.4 自定义异常处理器 IExceptionHandler
+
+在 ASP.NET Core 中，自定义异常处理中间件通常指两种形式：一是传统的自定义中间件类（通过 try-catch 包裹 _next），二是 .NET 8+ 推荐的 IExceptionHandler 实现。对于新项目，优先推荐后者，因为它更模块化且与框架集成更紧密。
+
+`IExceptionHandler` 是 ASP.NET Core（.NET 8 及以上版本）中用于**集中、模块化处理已知异常**的接口。它的核心价值在于，允许你将不同类型的异常处理逻辑拆分成独立的类，通过依赖注入注册，并由异常处理中间件按顺序调用，从而替代在 `UseExceptionHandler` 中编写臃肿的 Lambda 表达式。这是 ASP.NET Core 官方推荐的现代方案，将处理逻辑解耦到独立的类中，便于测试和维护。
+
+### 18.4.1 核心作用与机制
+
+它的工作方式类似一个责任链：
+
+1.  **集中处理**：为开发者提供一个回调点，在单一位置处理程序中可能抛出的各种已知异常。
+2.  **按序调用**：你可以注册多个 `IExceptionHandler` 实现。当异常发生时，中间件会**按照注册的顺序**依次调用它们，直到某个处理器的 `TryHandleAsync` 方法返回 `true`，表示异常已被处理，后续处理器将不再执行。
+3.  **生命周期**：`IExceptionHandler` 实例的生命周期是**单例 (Singleton)**。
+
+### 18.4.2 具体用法
+
+使用 `IExceptionHandler` 通常包含三个步骤：实现接口、注册服务、配置中间件。
+
+#### 1. 实现 `IExceptionHandler` 接口
+
+你需要创建一个类来实现该接口，核心是 `TryHandleAsync` 方法。
+
+```csharp
+using Microsoft.AspNetCore.Diagnostics;
+
+public class CustomExceptionHandler : IExceptionHandler
+{
+    private readonly ILogger<CustomExceptionHandler> _logger;
+
+    public CustomExceptionHandler(ILogger<CustomExceptionHandler> logger)
+    {
+        _logger = logger;
+    }
+
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken)
+    {
+        _logger.LogError(exception, "发生异常: {Message}", exception.Message);
+
+        // 假设我们只处理自定义的业务异常
+        if (exception is MyBusinessException)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            httpContext.Response.ContentType = "application/json";
+            await httpContext.Response.WriteAsJsonAsync(new { error = exception.Message }, cancellationToken);
+            
+            // 返回 true 表示异常已处理，停止传递
+            return true; 
+        }
+
+        // 返回 false 表示不处理，交给下一个处理器或默认逻辑
+        return false; 
+    }
+}
+```
+
+**关键点**：如果 `TryHandleAsync` 返回 `true`，你**必须**负责写入完整的响应（包括状态码和响应体）。如果只返回 `true` 但不写响应，客户端将收到 404 状态码。
+
+#### 2. 注册处理器
+
+在 `Program.cs` 中，使用 `AddExceptionHandler` 方法注册你的实现。
+
+```csharp
+builder.Services.AddExceptionHandler<CustomExceptionHandler>();
+// 可以注册多个，它们将按注册顺序执行
+// builder.Services.AddExceptionHandler<AnotherExceptionHandler>();
+```
+
+#### 3. 配置中间件（必须）
+
+仅仅注册处理器是不够的，**必须**调用 `UseExceptionHandler` 来激活异常处理中间件，否则处理器永远不会被调用。
+
+由于中间件需要一个“兜底”方案来处理所有处理器都返回 `false` 的情况，你需要提供一个回退配置。常见方式如下：
+
+*   **指定错误路径**（最通用）：
+    ```csharp
+    app.UseExceptionHandler("/Error");
+    ```
+*   **启用 ProblemDetails**（适用于 API）：
+    ```csharp
+    builder.Services.AddProblemDetails();
+    // ...
+    app.UseExceptionHandler();
+    ```
+
+### 18.4.3 版本注意事项
+
+*   **.NET 8 / 9**：即使你的 `IExceptionHandler` 成功处理了异常（返回 `true`），中间件**仍然会**记录异常日志和指标。如果你在处理器内部也打了日志，会导致**重复记录**。可以通过配置过滤掉中间件类别的日志来解决。
+*   **.NET 10+**：行为有所改变，对于已处理的异常（返回 `true`），默认会**抑制**诊断日志和指标的发出。
+
+### 18.4.4 与 `UseExceptionHandler` 的关系
+
+`IExceptionHandler` 并非替代 `UseExceptionHandler`，而是对其能力的增强。`UseExceptionHandler` 是底层的中间件，负责捕获异常并驱动整个处理流程；而 `IExceptionHandler` 是你插入到这个流程中的、可插拔的、模块化的处理单元。 此前`[Route("/Error")]` 所指向的错误页，就是在所有 `IExceptionHandler` 都返回 `false` 时才会使用的回退方案。

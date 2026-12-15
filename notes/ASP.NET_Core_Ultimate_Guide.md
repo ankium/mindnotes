@@ -12269,3 +12269,471 @@ builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 ### 18.4.4 与 `UseExceptionHandler` 的关系
 
 `IExceptionHandler` 并非替代 `UseExceptionHandler`，而是对其能力的增强。`UseExceptionHandler` 是底层的中间件，负责捕获异常并驱动整个处理流程；而 `IExceptionHandler` 是你插入到这个流程中的、可插拔的、模块化的处理单元。 此前`[Route("/Error")]` 所指向的错误页，就是在所有 `IExceptionHandler` 都返回 `false` 时才会使用的回退方案。
+
+# 第19章 SOLID原则
+
+SOLID 是面向对象设计的五大原则,在 ASP.NET Core 中应用这些原则可以显著提升代码的可维护性、可测试性和可扩展性。
+
+![2026-12-14-19-56-06](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-19-56-06.png)
+
+下面结合 ASP.NET Core 的具体场景逐一说明。
+
+---
+
+## 19.1 S - 单一职责原则 (Single Responsibility Principle)
+
+### 19.1.1 定义
+
+**SRP定义**：一个类应该只有一个引起它变化的原因。
+
+![2026-12-14-21-13-37](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-21-13-37.png)
+
+![2026-12-14-21-13-46](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-21-13-46.png)
+
+### 19.1.2 示例
+
+#### 反例
+
+```csharp
+public class OrderController : ControllerBase
+{
+    private readonly AppDbContext _db;
+
+    public OrderController(AppDbContext db) => _db = db;
+
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateOrderRequest request)
+    {
+        // 1. 参数校验
+        if (string.IsNullOrEmpty(request.ProductName))
+            return BadRequest("产品名不能为空");
+
+        // 2. 业务计算
+        var total = request.Quantity * request.UnitPrice;
+        if (total > 10000) total *= 0.9m; // 折扣逻辑
+
+        // 3. 数据持久化
+        var order = new Order { ProductName = request.ProductName, Total = total };
+        _db.Orders.Add(order);
+        await _db.SaveChangesAsync();
+
+        // 4. 发送通知
+        // ...发送邮件逻辑
+
+        return Ok(order.Id);
+    }
+}
+```
+
+Controller 承担了校验、计算、持久化、通知等多种职责,任何一处变化都要修改它。
+
+#### 正例
+
+```csharp
+// 职责1: 领域模型承担业务计算
+public class Order
+{
+    public string ProductName { get; private set; }
+    public decimal Total { get; private set; }
+
+    public static Order Create(string productName, int quantity, decimal unitPrice)
+    {
+        var total = quantity * unitPrice;
+        if (total > 10000) total *= 0.9m;
+        return new Order { ProductName = productName, Total = total };
+    }
+}
+
+// 职责2: 仓储负责持久化
+public interface IOrderRepository
+{
+    Task<int> AddAsync(Order order);
+}
+
+public class OrderRepository : IOrderRepository
+{
+    private readonly AppDbContext _db;
+    public OrderRepository(AppDbContext db) => _db = db;
+
+    public async Task<int> AddAsync(Order order)
+    {
+        _db.Orders.Add(order);
+        await _db.SaveChangesAsync();
+        return order.Id;
+    }
+}
+
+// 职责3: 通知服务
+public interface INotificationService
+{
+    Task SendAsync(string message);
+}
+
+// Controller 只负责协调
+[ApiController]
+[Route("api/orders")]
+public class OrderController : ControllerBase
+{
+    private readonly IOrderRepository _repo;
+    private readonly INotificationService _notify;
+
+    public OrderController(IOrderRepository repo, INotificationService notify)
+    {
+        _repo = repo;
+        _notify = notify;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateOrderRequest request)
+    {
+        var order = Order.Create(request.ProductName, request.Quantity, request.UnitPrice);
+        var id = await _repo.AddAsync(order);
+        await _notify.SendAsync($"订单 {id} 已创建");
+        return Ok(id);
+    }
+}
+```
+
+> **提示**：ASP.NET Core 的中间件、过滤器、`IHostedService` 等都体现了单一职责——每个组件只做一件事。
+
+---
+
+## 19.2 O - 开闭原则 (Open/Closed Principle)
+
+### 19.2.1 定义
+
+**OCP定义**：软件实体应该对扩展开放,对修改关闭。实现开闭原则的方法主要有两种，分别是接口（通过实现接口以创建指定服务类的替代类来实现OCP原则）和继承（通过继承以在子类中重写基类的指定方法来实现OCP原则），但更推荐接口方式，因为继承会违背里氏替换原则。
+
+![2026-12-15-21-37-41](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-15-21-37-41.png)
+
+![2026-12-15-21-39-28](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-15-21-39-28.png)
+
+![2026-12-15-21-39-38](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-15-21-39-38.png)
+
+### 19.2.2 示例
+
+#### 反例
+
+```csharp
+public class PaymentService
+{
+    public void Pay(string type, decimal amount)
+    {
+        if (type == "Alipay") { /* 支付宝 */ }
+        else if (type == "WeChat") { /* 微信 */ }
+        else if (type == "CreditCard") { /* 信用卡 */ }
+        // 每加一种支付方式都要改这个方法
+    }
+}
+```
+
+#### 正例：策略模式 + DI
+
+```csharp
+public interface IPaymentStrategy
+{
+    string Type { get; }
+    Task PayAsync(decimal amount);
+}
+
+public class AlipayStrategy : IPaymentStrategy
+{
+    public string Type => "Alipay";
+    public Task PayAsync(decimal amount) => Task.CompletedTask;
+}
+
+public class WeChatStrategy : IPaymentStrategy
+{
+    public string Type => "WeChat";
+    public Task PayAsync(decimal amount) => Task.CompletedTask;
+}
+
+// 注册
+builder.Services.AddScoped<IPaymentStrategy, AlipayStrategy>();
+builder.Services.AddScoped<IPaymentStrategy, WeChatStrategy>();
+
+// 使用:通过注入所有策略,按需选择
+public class PaymentService
+{
+    private readonly IEnumerable<IPaymentStrategy> _strategies;
+
+    public PaymentService(IEnumerable<IPaymentStrategy> strategies)
+        => _strategies = strategies;
+
+    public Task PayAsync(string type, decimal amount)
+    {
+        var strategy = _strategies.FirstOrDefault(s => s.Type == type)
+            ?? throw new NotSupportedException($"不支持的支付方式: {type}");
+        return strategy.PayAsync(amount);
+    }
+}
+```
+
+新增支付方式只需新增一个实现类并注册,`PaymentService` 无需修改。
+
+> ASP.NET Core 中 `IStartupFilter`、中间件管道、`IOptions<T>` 的扩展都体现开闭原则。
+
+---
+
+## 19.3 L - 里氏替换原则 (Liskov Substitution Principle)
+
+### 19.3.1 定义
+
+**LSP定义**：子类型必须能够替换其基类型而不破坏程序正确性。
+
+![2026-12-15-22-30-54](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-15-22-30-54.png)
+
+![2026-12-15-22-31-08](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-15-22-31-08.png)
+
+![2026-12-15-22-31-19](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-15-22-31-19.png)
+
+如果派生类重写了基类的方法，则该方法应提供相同的行为:
+
+1. 在相同输入下，应提供相同的输出(返回值)。
+2. 子类的方法不应引入(抛出)比基类实现中所抛出的任何新异常。
+3. 子类的方法不应比基类的实现更严格。
+
+好处：防止代码崩溃一一如果因错误或有意操作，有人将派生类替换为其基类(甚至反之)，因为其行为不会改变
+
+### 19.3.2 示例
+
+#### 反例
+
+```csharp
+public class ReadOnlyRepository
+{
+    public virtual Task<Order> GetAsync(int id) => /* ... */;
+    public virtual Task AddAsync(Order order) => /* ... */;
+}
+
+public class ReadOnlyOrderRepository : ReadOnlyRepository
+{
+    // 违反 LSP:父类承诺能 Add,子类却抛异常
+    public override Task AddAsync(Order order)
+        => throw new NotSupportedException("只读仓储不支持添加");
+}
+```
+
+调用方按 `ReadOnlyRepository` 使用,运行时却意外抛异常。
+
+#### 正例：分离接口
+
+```csharp
+public interface IOrderReader
+{
+    Task<Order> GetAsync(int id);
+}
+
+public interface IOrderWriter
+{
+    Task AddAsync(Order order);
+}
+
+public class OrderRepository : IOrderReader, IOrderWriter
+{
+    public Task<Order> GetAsync(int id) => /* ... */;
+    public Task AddAsync(Order order) => /* ... */;
+}
+
+public class ReadOnlyOrderRepository : IOrderReader
+{
+    public Task<Order> GetAsync(int id) => /* ... */;
+    // 不实现 IOrderWriter,契约清晰
+}
+```
+
+> 在 ASP.NET Core 中,自定义的 `ControllerBase` 派生、`IActionResult` 子类(如 `OkObjectResult`/`NotFoundResult`)都应遵守 LSP——任何 `IActionResult` 都应能被框架正确处理。
+
+---
+
+## 19.4 I - 接口隔离原则 (Interface Segregation Principle)
+
+### 19.4.1 定义
+
+**ISP定义**：客户端不应被迫依赖它不使用的方法。
+
+![2026-12-14-21-49-28](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-21-49-28.png)
+
+![2026-12-14-21-49-37](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-21-49-37.png)
+
+### 19.4.2 示例
+
+#### 反例：臃肿接口
+
+```csharp
+public interface IRepository<T>
+{
+    Task<T> GetAsync(int id);
+    Task<IEnumerable<T>> GetAllAsync();
+    Task AddAsync(T entity);
+    Task UpdateAsync(T entity);
+    Task DeleteAsync(int id);
+    Task BulkInsertAsync(IEnumerable<T> entities);
+    Task ExecuteRawSqlAsync(string sql);
+}
+```
+
+很多调用方只需要读,却被迫依赖写方法和 SQL 执行方法。
+
+#### 正例：按职责拆分
+
+```csharp
+public interface IReadRepository<T>
+{
+    Task<T> GetAsync(int id);
+    Task<IEnumerable<T>> GetAllAsync();
+}
+
+public interface IWriteRepository<T>
+{
+    Task AddAsync(T entity);
+    Task UpdateAsync(T entity);
+    Task DeleteAsync(int id);
+}
+
+// 需要时组合
+public interface IRepository<T> : IReadRepository<T>, IWriteRepository<T> { }
+```
+
+Controller 注入 `IReadRepository<Order>` 即可,依赖面最小。
+
+> ASP.NET Core 内置的 `ILogger<T>`、`IOptions<T>` 到 `IOptionsSnapshot<T>`/`IOptionsMonitor<T>` 的细分,正是接口隔离的体现——按场景暴露最小接口。
+
+---
+
+## 19.5 D - 依赖倒置原则 (Dependency Inversion Principle)
+
+### 19.5.1 定义
+
+**DIP定义**：高层模块不应依赖低层模块,二者都应依赖抽象;抽象不应依赖细节,细节应依赖抽象。
+
+**直接依赖**
+
+![2026-12-14-20-05-35](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-20-05-35.png)
+
+![2026-12-14-20-05-46](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-20-05-46.png)
+
+**依赖倒置**
+
+![2026-12-14-20-16-47](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-20-16-47.png)
+
+![2026-12-14-20-16-59](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-20-16-59.png)
+
+![2026-12-14-20-17-08](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-20-17-08.png)
+
+![2026-12-14-20-17-19](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-14-20-17-19.png)
+
+### 19.5.2 示例
+
+#### 反例：直接依赖
+
+```csharp
+public class OrderController : ControllerBase
+{
+    private readonly SqlOrderRepository _repo = new SqlOrderRepository(); // 依赖具体实现
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> Get(int id)
+        => Ok(await _repo.GetAsync(id));
+}
+```
+
+Controller 直接 `new` 具体仓储,无法替换实现、难以单元测试。
+
+#### 正例：依赖抽象 + DI 容器
+
+```csharp
+// 抽象在高层/领域层
+public interface IOrderRepository
+{
+    Task<Order> GetAsync(int id);
+}
+
+// 细节在基础设施层
+public class SqlOrderRepository : IOrderRepository
+{
+    private readonly AppDbContext _db;
+    public SqlOrderRepository(AppDbContext db) => _db = db;
+    public Task<Order> GetAsync(int id) => _db.Orders.FindAsync(id).AsTask();
+}
+
+// 组合根 Program.cs
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(...));
+builder.Services.AddScoped<IOrderRepository, SqlOrderRepository>();
+
+// 高层只依赖抽象
+public class OrderController : ControllerBase
+{
+    private readonly IOrderRepository _repo;
+    public OrderController(IOrderRepository repo) => _repo = repo;
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> Get(int id)
+    {
+        var order = await _repo.GetAsync(id);
+        return order is null ? NotFound() : Ok(order);
+    }
+}
+```
+
+**单元测试时注入 mock:**
+
+```csharp
+[Fact]
+public async Task Get_ReturnsNotFound_WhenOrderMissing()
+{
+    var mock = new Mock<IOrderRepository>();
+    mock.Setup(r => r.GetAsync(1)).ReturnsAsync((Order?)null);
+    var controller = new OrderController(mock.Object);
+
+    var result = await controller.Get(1);
+
+    Assert.IsType<NotFoundResult>(result);
+}
+```
+
+---
+
+## 19.6 SOLID 在 ASP.NET Core 中的综合落地
+
+| 原则 | ASP.NET Core 中的典型体现 |
+|------|--------------------------|
+| SRP | 中间件、过滤器、`IHostedService` 各司其职;Controller 薄化,业务下沉到 Service/领域模型 |
+| OCP | 中间件管道可插拔、`IStartupFilter`、策略模式注册多实现、`IOptions<T>` 扩展 |
+| LSP | `IActionResult` 子类可替换、自定义 `ControllerBase` 派生行为一致、`Stream`/`DbContext` 派生类不破坏基类契约 |
+| ISP | `ILogger<T>`、`IOptionsSnapshot<T>` vs `IOptionsMonitor<T>`、读/写仓储拆分 |
+| DIP | 内置 DI 容器 + 构造函数注入、`IWebHostEnvironment`、`IConfiguration` 等抽象注入 |
+
+### 分层架构示意
+
+```
+┌─────────────────────────────────────┐
+│  Presentation (Controllers / 中间件) │  ← 依赖抽象
+├─────────────────────────────────────┤
+│  Application (Services / Use Cases)  │  ← 依赖 IRepository 等接口
+├─────────────────────────────────────┤
+│  Domain (Entities / 领域接口)         │  ← 定义抽象,不依赖外部
+├─────────────────────────────────────┤
+│  Infrastructure (EF / 邮件 / 缓存)    │  ← 实现抽象
+└─────────────────────────────────────┘
+```
+
+依赖方向始终指向内层(抽象),基础设施通过 DI 在 `Program.cs`(组合根)装配。
+
+---
+
+## 19.7 实践建议
+
+1. **Controller 保持瘦**:只做参数绑定、调用服务、返回结果。
+2. **构造函数注入是默认选择**:避免 Service Locator 反模式(`IServiceProvider.GetService`)。
+3. **面向接口编程,但不要过度**:只有需要替换/测试/多实现时才抽接口。
+4. **使用 `AddScoped`/`AddTransient`/`AddSingleton` 时注意生命周期匹配**(避免 captive dependency)。
+5. **用策略模式 + `IEnumerable<T>` 处理"按类型分派"的场景**,避免 `switch/if` 膨胀。
+6. **仓储不一定必要**:对简单 CRUD 可直接注入 `DbContext`;当需要隔离持久化细节或支持替换时再抽 `IRepository`。
+7. **结合测试验证 SOLID**:单元测试的难易程度常是 SOLID 违反的信号。
+
+---
+
+## 19.8 总结
+
+SOLID 不是教条,而是降低耦合、提高内聚的设计工具。在 ASP.NET Core 中,DI 容器天然鼓励依赖倒置,中间件管道天然支持开闭,而开发者需要重点关注的是:**让 Controller 变薄、让业务逻辑归属正确、让抽象粒度恰当**。过度抽象和生搬硬套同样有害,应以"变化的方向"和"可测试性"作为判断依据。

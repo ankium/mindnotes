@@ -12737,3 +12737,52 @@ public async Task Get_ReturnsNotFound_WhenOrderMissing()
 ## 19.8 总结
 
 SOLID 不是教条,而是降低耦合、提高内聚的设计工具。在 ASP.NET Core 中,DI 容器天然鼓励依赖倒置,中间件管道天然支持开闭,而开发者需要重点关注的是:**让 Controller 变薄、让业务逻辑归属正确、让抽象粒度恰当**。过度抽象和生搬硬套同样有害,应以"变化的方向"和"可测试性"作为判断依据。
+
+# 第20章 整洁构架 Clean Architecture
+
+在 ASP.NET Core 中，整洁架构（Clean Architecture）的核心思路是**把业务逻辑放在中心，让数据库、Web 框架、外部服务都成为可替换的外围细节**。依赖方向严格由外向内，内层不感知外层实现。
+
+![2026-12-21-09-51-16](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-21-09-51-16.png)
+
+![2026-12-21-09-51-26](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-21-09-51-26.png)
+
+![2026-12-21-09-51-36](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-21-09-51-36.png)
+
+![2026-12-21-09-52-01](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-21-09-52-01.png)
+
+![2026-12-21-09-52-12](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-21-09-52-12.png)
+
+### 分层结构
+
+典型落地为四个项目，引用关系单向向内：
+
+| 层 | 职责 | 依赖 |
+|---|---|---|
+| **Domain** | 实体、值对象、领域服务、仓储接口 | 无外部依赖 |
+| **Application** | 用例、DTO、命令/查询处理、接口抽象 | 仅 Domain |
+| **Infrastructure** | EF Core 实现、外部服务适配、缓存 | Application |
+| **Presentation** | Controller、中间件、DI 注册 | Application + Infrastructure |
+
+关键约束：**Domain 不引用任何第三方包**（除 System 基础库），**Application 不引用 EF Core 或数据库驱动**。一旦出现反向引用，分层边界即被破坏。
+
+### 项目组织
+
+微软官方文档推荐的方案将解决方案拆为 `ApplicationCore`、`Infrastructure`、`UI` 三个库。`ApplicationCore` 存放对象模型与接口，依赖尽可能少；`Infrastructure` 实现持久化等细节，但对外只暴露 `ApplicationCore` 中定义的接口；`UI` 项目不应包含业务逻辑，理想情况下甚至不直接依赖 `Infrastructure`（可通过 DI 容器在模块中注册实现）。
+
+### 数据访问的两种取舍
+
+**方案一：`IApplicationDbContext` 直接暴露 `DbSet`**
+
+Application 层定义接口，Infrastructure 层实现具体 `DbContext`。Handler 直接使用 EF Core 的 `Include`、投影、原生 SQL 等能力，无需仓储包装。适合不严格遵循 DDD 的项目，减少不必要的间接层。
+
+**方案二：Repository 模式**
+
+若采用 DDD，仓储是领域概念，接口定义在 Domain 层（如 `IOrderRepository`），实现放在 Infrastructure。适合需要用领域语言表达数据访问（如 `FindByCustomer`）的场景。若只是为了“隐藏 EF Core”而套仓储，反而增加复杂度。
+
+### 实践要点
+
+- **依赖注入贯穿全局**：Controller、Middleware、Service 均通过构造函数请求抽象，而非直接 `new` 具体实现。
+- **领域事件与 MediatR 集成**：Domain 层的 `BaseEvent` 可实现 `INotification`，在 `SaveChangesAsync` 后直接通过 `IMediator.Publish()` 分发，无需额外适配层。
+- **避免 ORM 泄露**：Application 层若直接写 `DbContext` 查询逻辑，会导致核心业务对 EF Core 产生编译期依赖，换 ORM 时需改动业务代码。
+
+整洁架构的收益在于：换数据库、换 Web 框架、换消息队列时，核心业务逻辑无需改动。代价是前期项目结构更复杂，需要团队严格遵守引用规则。

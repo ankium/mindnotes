@@ -12786,3 +12786,33 @@ Application 层定义接口，Infrastructure 层实现具体 `DbContext`。Handl
 - **避免 ORM 泄露**：Application 层若直接写 `DbContext` 查询逻辑，会导致核心业务对 EF Core 产生编译期依赖，换 ORM 时需改动业务代码。
 
 整洁架构的收益在于：换数据库、换 Web 框架、换消息队列时，核心业务逻辑无需改动。代价是前期项目结构更复杂，需要团队严格遵守引用规则。
+
+# 第21章
+
+## 21.1 Introduction To Identity
+
+![2026-12-21-23-24-36](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-21-23-24-36.png)
+
+ASP.NET Core Identity 是 ASP.NET Core 内置的成员资格系统，用于向 Web 应用添加用户注册、登录及账户管理功能。它同时处理身份验证（你是谁）与授权（你能做什么），并默认使用 Cookie 维持登录会话。
+
+### 核心功能
+Identity 提供了一套完整的 API，用于管理以下内容：
+*   **用户与密码**：创建账户、哈希存储密码、修改密码。
+*   **配置文件数据**：存储并管理用户的额外信息。
+*   **角色与声明**：支持基于角色的访问控制，以及更细粒度的基于声明（Claim）的授权。
+*   **令牌与确认**：生成用于密码重置、邮箱确认的令牌，并支持双因素认证。
+*   **外部登录**：支持接入 Facebook、Google、Microsoft 账户等第三方登录提供程序。
+
+### 架构与存储
+Identity 采用分层设计，核心组件位于 `Microsoft.AspNetCore.Identity` 命名空间，数据存取通常通过 Entity Framework Core 实现。
+*   **默认存储**：通常配置为使用 SQL Server 数据库来存储用户名、密码哈希和配置文件数据。
+*   **灵活替换**：你也可以使用其他持久化存储（如 Azure 表存储），或替换数据访问技术（如使用 Dapper）。
+
+### 在项目中启用
+在 ASP.NET Core 项目中，通常通过以下步骤集成 Identity：
+1.  **注册服务**：在 `Program.cs` 中调用 `AddDefaultIdentity` 或 `AddIdentity`，并配置 `IdentityOptions`（如密码强度、锁定策略）。
+2.  **添加中间件**：在请求管道中调用 `UseAuthentication` 以启用身份验证中间件。注意 `UseRouting`、`UseAuthentication`、`UseAuthorization` 的调用顺序必须正确。
+3.  **使用模板**：创建项目时选择“个人账户”身份验证类型，模板会自动生成包含 Identity Razor 类库（RCL）的代码，提供注册、登录、注销等默认页面（位于 `/Identity/Account/` 路径下）。
+
+### 与 Microsoft 标识平台的区别
+需要注意，ASP.NET Core Identity **并非** Microsoft 标识平台（原 Azure AD）。后者是微软提供的云端身份解决方案，可作为 ASP.NET Core 应用中身份验证的替代方案。Identity 是框架内置的本地成员资格系统。

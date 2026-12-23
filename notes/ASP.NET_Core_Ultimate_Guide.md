@@ -12787,7 +12787,7 @@ Application 层定义接口，Infrastructure 层实现具体 `DbContext`。Handl
 
 整洁架构的收益在于：换数据库、换 Web 框架、换消息队列时，核心业务逻辑无需改动。代价是前期项目结构更复杂，需要团队严格遵守引用规则。
 
-# 第21章
+# 第21章 身份验证与授权 Identity and Authorization
 
 ## 21.1 Introduction To Identity
 
@@ -12816,3 +12816,261 @@ Identity 采用分层设计，核心组件位于 `Microsoft.AspNetCore.Identity`
 
 ### 与 Microsoft 标识平台的区别
 需要注意，ASP.NET Core Identity **并非** Microsoft 标识平台（原 Azure AD）。后者是微软提供的云端身份解决方案，可作为 ASP.NET Core 应用中身份验证的替代方案。Identity 是框架内置的本地成员资格系统。
+
+## 21.2 Identity 示例
+
+### 21.2.1 创建模型
+
+- Identity Entity Models
+
+```csharp
+namespace ContactsManager.Core.Domain.IdentityEntities
+{
+    public class ApplicationUser : IdentityUser<Guid>
+    {
+        public string? PersonName { get; set; }
+    }
+
+    public class ApplicationRole : IdentityRole<Guid>
+    {
+    }
+}
+```
+- DTO
+
+```csharp
+public class RegisterDTO
+{
+    [Required(ErrorMessage = "Name is required")]
+    public string PersonName { get; set; }
+
+    [Required(ErrorMessage = "Email is required")]
+    [EmailAddress(ErrorMessage = "Invalid email format")]
+    public string Email { get; set; }
+
+    [Required(ErrorMessage = "Phone is required")]
+    [RegularExpression(@"^\+?[1-9]\d{1,14}$", ErrorMessage = "Invalid phone format")]
+    public string PhoneNumber { get; set; }
+
+    [Required(ErrorMessage = "Password is required")]
+    [DataType(DataType.Password)]
+    public string Password { get; set; }
+
+    [Required(ErrorMessage = "Confirm password is required")]
+    [DataType(DataType.Password)]
+    [Compare("Password", ErrorMessage = "Passwords do not match")]
+    public string ConfirmPassword { get; set; }
+}
+```
+
+- IdentityDbContext
+
+```csharp
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
+{
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : base(options) { }
+}
+```
+
+### 21.2.2 注册视图
+
+- Controller和Action
+
+```csharp
+[Route("[controller]/[action]")]
+public class AccountController : Controller
+{
+    [HttpGet]
+    public IActionResult Register()
+    {
+        return View();
+    }
+
+    [HttpPost]
+    public IActionResult Register(RegisterDTO model)
+    {
+        return RedirectToAction(nameof(PersonsController.Index), "Persons");
+    }
+}
+```
+
+- View
+
+```html
+@model RegisterDTO
+@{
+    ViewBag.Title = "Register";
+}
+
+<div class="text-grey">
+    <span>Contacts</span>
+    <i class="fa-solid fa-caret-right"></i>
+    <span>Register</span>
+</div>
+
+<div class="form-container">
+    Already have an account? <a href="@Url.Action("Login", "Account")">Login</a>
+    <h2 class="text-large">Register</h2>
+
+    <form asp-controller="Account" asp-action="Register" method="post">
+
+        @*PersonName*@
+        <div class="form-field flex">
+            <div class="w-25">
+                <label asp-for="PersonName" class="form-label pt">Name</label>
+            </div>
+            <div class="flex-1">
+                <input asp-for="PersonName" class="form-input" />
+                <span asp-validation-for="PersonName" class="text-red"></span>
+            </div>
+        </div>
+
+        @*PhoneNumber*@
+        <div class="form-field flex">
+            <div class="w-25">
+                <label asp-for="PhoneNumber" class="form-label pt">PhoneNumber</label>
+            </div>
+            <div class="flex-1">
+                <input asp-for="PhoneNumber" class="form-input" />
+                <span asp-validation-for="PhoneNumber" class="text-red"></span>
+            </div>
+        </div>
+
+        @*Email*@
+        <div class="form-field flex">
+            <div class="w-25">
+                <label asp-for="Email" class="form-label pt">Email</label>
+            </div>
+            <div class="flex-1">
+                <input asp-for="Email" class="form-input" />
+                <span asp-validation-for="Email" class="text-red"></span>
+            </div>
+        </div>
+
+        @*Password*@
+        <div class="form-field flex">
+            <div class="w-25">
+                <label asp-for="Password" class="form-label pt">Password</label>
+            </div>
+            <div class="flex-1">
+                <input asp-for="Password" class="form-input" />
+                <span asp-validation-for="Password" class="text-red"></span>
+            </div>
+        </div>
+
+        @*ConfirmPassword*@
+        <div class="form-field flex">
+            <div class="w-25">
+                <label asp-for="ConfirmPassword" class="form-label pt">Confirm Password</label>
+            </div>
+            <div class="flex-1">
+                <input asp-for="ConfirmPassword" class="form-input" />
+                <span asp-validation-for="ConfirmPassword" class="text-red"></span>
+            </div>
+        </div>
+
+        @*Register Button*@
+        <div class="from-field flex">
+            <div class="w-25"></div>
+            <div class="flex-1">
+                <button type="submit" class="button button-green-back">Register</button>
+                <div asp-validation-summary="All" class="text-red"></div>
+                @if (ViewBag.Errors != null)
+                {
+                    <div class="text-red">
+                        <ul>
+                            @foreach (var error in ViewBag.Errors)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+        </div>
+
+    </form>
+</div>
+
+@*Client-Side Validation*@
+@section scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js" asp-fallback-test=“window.jQuery”
+            asp-fallback-src=”~/js/jquery.min.js”
+            integrity="sha512-894YE6QWD5I59HgZOGReFYm4dnWc1Qt5NtvYSaNcOP+u1T9qYdvdihz0PPSiiqn/+/3e7Jo4EaG7TubfWGUrMQ=="
+            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.4/jquery.validate.min.js"
+            asp-fallback-test="window.jQuery.validate" asp-fallback-src="~/js/jquery.validate.min.js"
+            integrity="sha512-FOhq9HThdn7ltbK8abmGn60A/EMtEzIzv1rvuh+DqzJtSGq8BRdEN0U+j0iKEIffiw/yEtVuladk6rsG4X6Uqg=="
+            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"
+            asp-fallback-test="window.jQuery.validate.unobtrusive" asp-fallback-src="~/js/jquery.validate.unobtrusive.min.js"
+            integrity="sha512-o6XqxgrUsKmchwy9G5VRNWSSxTS4Urr4loO6/0hYdpWmFUfHqGzawGxeQGMDqYzxjY9sbktPbNlkIQJWagVZQg=="
+            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+}
+```
+
+### 21.2.3 添加 Identity
+
+```csharp
+// Add Identity services with custom user and role entities
+services.AddIdentity<ApplicationUser, ApplicationRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders()
+    .AddUserStore<UserStore<ApplicationUser, ApplicationRole, ApplicationDbContext, Guid>>()
+    .AddRoleStore<RoleStore<ApplicationRole, ApplicationDbContext, Guid>>();
+```
+
+### 21.2.4 用户管理器 UserManager
+
+```csharp
+[Route("[controller]/[action]")]
+public class AccountController : Controller
+{
+    private readonly UserManager<ApplicationUser> userManager;
+    public AccountController(UserManager<ApplicationUser> userManager)
+    {
+        this.userManager = userManager;
+    }
+
+    [HttpGet]
+    public IActionResult Register()
+    {
+        return View();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Register(RegisterDTO model)
+    {
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+            return View(model);
+        }
+        ApplicationUser user = new ApplicationUser
+        {
+            UserName = model.Email,
+            Email = model.Email,
+            PhoneNumber = model.PhoneNumber,
+            PersonName = model.PersonName
+        };
+        IdentityResult result = await userManager.CreateAsync(user, model.Password);
+        if (result.Succeeded)
+        {
+            return RedirectToAction(nameof(PersonsController.Index), "Persons");
+        }
+        else
+        {
+            //ViewBag.Errors = result.Errors.Select(e => e.Description);
+            //return View(model);
+            foreach (IdentityError error in result.Errors)
+            {
+                ModelState.AddModelError("Register", error.Description);
+            }
+        }
+        return View(model);
+    }
+}
+```

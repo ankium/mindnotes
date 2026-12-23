@@ -12821,6 +12821,8 @@ Identity 采用分层设计，核心组件位于 `Microsoft.AspNetCore.Identity`
 
 ### 21.2.1 创建模型
 
+![2026-12-23-22-29-41](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-23-22-29-41.png)
+
 - Identity Entity Models
 
 ```csharp
@@ -13014,6 +13016,8 @@ public class AccountController : Controller
 
 ### 21.2.3 添加 Identity
 
+![2026-12-23-22-30-10](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-23-22-30-10.png)
+
 ```csharp
 // Add Identity services with custom user and role entities
 services.AddIdentity<ApplicationUser, ApplicationRole>()
@@ -13024,6 +13028,8 @@ services.AddIdentity<ApplicationUser, ApplicationRole>()
 ```
 
 ### 21.2.4 用户管理器 UserManager
+
+![2026-12-23-22-30-21](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-23-22-30-21.png)
 
 ```csharp
 [Route("[controller]/[action]")]

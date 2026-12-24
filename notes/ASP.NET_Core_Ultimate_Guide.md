@@ -13080,3 +13080,153 @@ public class AccountController : Controller
     }
 }
 ```
+
+### 21.2.5 登录管理器 SignInManager
+
+- Program.cs
+
+```csharp
+// Reading Identity Cookies
+app.UseAuthentication();
+// Identifying action method based route
+app.UseRouting();
+// Execute the filter pipiline (action+filters)
+app.MapControllers();
+app.Run();
+```
+
+- Controller
+
+```csharp
+
+[Route("[controller]/[action]")]
+public class AccountController : Controller
+{
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
+    public AccountController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
+    {
+        this._userManager = userManager;
+        this._signInManager = signInManager;
+    }
+
+    [HttpGet]
+    public IActionResult Register()
+    {
+        return View();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Register(RegisterDTO model)
+    {
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+            return View(model);
+        }
+        ApplicationUser user = new ApplicationUser
+        {
+            UserName = model.Email,
+            Email = model.Email,
+            PhoneNumber = model.PhoneNumber,
+            PersonName = model.PersonName
+        };
+        IdentityResult result = await _userManager.CreateAsync(user, model.Password);
+        if (result.Succeeded)
+        {
+            // Sign in the user after successful registration
+            await _signInManager.SignInAsync(user, isPersistent: false);
+            return RedirectToAction(nameof(PersonsController.Index), "Persons");
+        }
+        else
+        {
+            //ViewBag.Errors = result.Errors.Select(e => e.Description);
+            //return View(model);
+            foreach (IdentityError error in result.Errors)
+            {
+                ModelState.AddModelError("Register", error.Description);
+            }
+        }
+        return View(model);
+    }
+}
+```
+
+### 21.2.6 登录登出按钮
+
+```html
+<div class="navbar account-links">
+    <ul>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <li>
+                <i class="fa-solid fa-user"></i>
+                @User.Identity.Name
+            </li>
+            <li>
+                <a asp-controller="Account" asp-action="Logout">Logout</a>
+            </li>
+        }
+        else
+        {
+            <li>
+                <a asp-controller="Account" asp-action="Register">Register</a>
+            </li>
+            <li>
+                <a asp-controller="Account" asp-action="Login">Login</a>
+            </li>
+        }
+    </ul>
+</div>
+```
+
+### 21.2.7 活跃导航链接
+
+为选中的导航链接添加下划线类.nav-active
+
+```csharp
+<div class="navbar mb">
+    <ul>
+
+        @if (ViewBag.CurrentUrl == "~/Persons/Index")
+        {
+            <li><a asp-controller="Persons" asp-action="Index" class="nav-active">Persons</a></li>
+        }
+        else
+        {
+            <li><a asp-controller="Persons" asp-action="Index">Persons</a></li>
+        }
+
+        @if (ViewBag.CurrentUrl == "~/Countries/UploadFromExcel")
+        {
+            <li><a asp-controller="Countries" asp-action="UploadFromExcel" class="nav-active">Upload Countries from Excel</a></li>
+        }
+        else
+        {
+            <li><a asp-controller="Countries" asp-action="UploadFromExcel">Upload Countries from Excel</a></li>
+        }
+    </ul>
+</div>
+```
+
+### 21.2.8 密码复杂性配置
+
+![2026-12-24-21-12-54](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-24-21-12-54.png)
+
+```csharp
+// Add Identity services with custom user and role entities
+services.AddIdentity<ApplicationUser, ApplicationRole>(option =>
+{
+    // Password complexity options configuration
+    option.Password.RequiredLength = 6;
+    option.Password.RequireNonAlphanumeric = false;
+    option.Password.RequireUppercase = false;
+    option.Password.RequireLowercase = false;
+    option.Password.RequireDigit = false;
+    option.Password.RequiredUniqueChars = 3;
+})
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders()
+    .AddUserStore<UserStore<ApplicationUser, ApplicationRole, ApplicationDbContext, Guid>>()
+    .AddRoleStore<RoleStore<ApplicationRole, ApplicationDbContext, Guid>>();
+```

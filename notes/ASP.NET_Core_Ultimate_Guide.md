@@ -13086,10 +13086,10 @@ public class AccountController : Controller
 - Program.cs
 
 ```csharp
-// Reading Identity Cookies
-app.UseAuthentication();
 // Identifying action method based route
 app.UseRouting();
+// Reading Identity Cookies
+app.UseAuthentication();
 // Execute the filter pipiline (action+filters)
 app.MapControllers();
 app.Run();
@@ -13367,3 +13367,187 @@ public async Task<IActionResult> Logout()
     return RedirectToAction(nameof(Login));
 }
 ```
+
+### 21.2.10 授权策略
+
+![2026-12-26-21-38-58](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-26-21-38-58.png)
+
+- 启用授权中间件
+
+```csharp
+// Identifying action method based route
+app.UseRouting();
+// Reading Identity Cookies
+app.UseAuthentication();
+// Enabling Authorization for the authenticated users
+app.UseAuthorization();
+// Execute the filter pipiline (action+filters)
+app.MapControllers();
+```
+
+- 配置授权策略
+
+```csharp
+// 配置仅登录用户可以访问的全局授权策略
+services.AddAuthorization(option =>
+{
+    option.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
+// 配置应用程序 Cookie 的登录路径
+services.ConfigureApplicationCookie(option =>
+{
+    option.LoginPath = "/Account/Login";
+});
+```
+
+根据FallbackPolicy策略配置，默认情况下它对所有操作方法应用授权过滤器，但对于AccountController和HomeController此类控制器，我们必须允许匿名用户方法，即无需登录，为此，需要在相应的控制器上应用AllowAnymous特性以启动豁免。
+
+- 应用豁免
+
+```csharp
+//豁免Account控制器中的所有操作方法
+[Route("[controller]/[action]")]
+[AllowAnonymous]
+public class AccountController : Controller
+{
+    [HttpGet]
+    public IActionResult Register()
+    {
+        ...
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Register(RegisterDTO model)
+    {
+        ...
+    }
+
+    [HttpGet]
+    public IActionResult Login()
+    {
+       ...
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Login(LoginDTO model)
+    {
+        ...
+    }
+
+    public async Task<IActionResult> Logout()
+    {
+        ...
+    }
+}
+
+// 豁免Home控制器中的错误信息操作方法
+public class HomeController : Controller
+{
+    [Route("Error")]
+    [AllowAnonymous]
+    public IActionResult Error()
+    {
+        ViewBag.ErrorMessage = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error?.Message.ToString();
+        return View("Error");//Views/Home/Error.cshtml
+    }
+}
+```
+
+### 21.2.11 ReturnUrl
+
+在 ASP.NET Core 中，`ReturnUrl` 是一个非常重要的安全与用户体验机制，主要用于**在用户完成某个操作后，将其重定向回原本想要访问的页面**。
+
+![2026-12-26-22-13-45](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-26-22-13-45.png)
+
+![2026-12-26-22-13-55](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-26-22-13-55.png)
+
+## 核心作用
+
+`ReturnUrl` 最常见的场景是**身份验证**：
+
+1. 用户访问受保护资源（如 `/Orders/Detail`）
+2. 系统检测到用户未登录，将其重定向到登录页，并附带 `?ReturnUrl=/Orders/Detail`
+3. 用户登录成功后，系统读取 `ReturnUrl`，将其重定向回 `/Orders/Detail`
+
+这样用户就不会在登录后"丢失"原本的访问目标。
+
+## 典型工作流程
+
+```csharp
+// 1. 未授权时，Authorization 中间件自动重定向
+// GET /Orders/Detail  →  302 /Account/Login?ReturnUrl=%2FOrders%2FDetail
+
+// 2. 登录页接收并保存 ReturnUrl
+[HttpGet]
+public IActionResult Login(string returnUrl = "/")
+{
+    ViewData["ReturnUrl"] = returnUrl;
+    return View();
+}
+
+// 3. 登录成功后跳转
+[HttpPost]
+public async Task<IActionResult> Login(LoginViewModel model, string returnUrl = "/")
+{
+    if (ModelState.IsValid)
+    {
+        // ... 验证用户 ...
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return LocalRedirect(returnUrl);
+        }
+        return RedirectToAction("Index", "Home");
+    }
+    return View(model);
+}
+```
+
+## 关键安全要点：防止开放重定向
+
+`ReturnUrl` 最大的风险是**开放重定向（Open Redirect）**攻击。攻击者可能构造：
+
+```
+/Account/Login?ReturnUrl=https://evil.com/phishing
+```
+
+用户登录后会被重定向到恶意站点。因此**必须验证 `ReturnUrl` 是本地 URL**：
+
+```csharp
+if (Url.IsLocalUrl(returnUrl))
+{
+    return LocalRedirect(returnUrl);
+}
+```
+
+`Url.IsLocalUrl()` 会拒绝绝对 URL、协议相对 URL（`//evil.com`）等，只允许站内相对路径。
+
+## 在 ASP.NET Core Identity 中的体现
+
+使用内置 Identity 时，`ReturnUrl` 由框架自动处理：
+
+```csharp
+// Identity 的 Login.cshtml.cs 中
+if (Url.IsLocalUrl(returnUrl))
+{
+    return LocalRedirect(returnUrl);
+}
+```
+
+同时 `[Authorize]` 特性、Cookie 认证中间件都会自动生成带 `ReturnUrl` 的重定向。
+
+## 其他使用场景
+
+| 场景 | 说明 |
+|------|------|
+| 登录/注册后跳转 | 最常见，如上所述 |
+| 邮箱确认、密码重置 | 完成后跳回指定页面 |
+| 支付流程 | 支付完成后返回订单页 |
+| 多步表单 | 中途登录后回到表单步骤 |
+| 外部登录回调 | `ExternalLoginCallback` 也带 `returnUrl` |
+
+## 小结
+
+`ReturnUrl` 的本质是**"记住用户原本想去哪"**，它提升了用户体验，但因为涉及重定向，**必须用 `Url.IsLocalUrl()` 校验**，否则会引入开放重定向安全漏洞。这是 ASP.NET Core 认证流程中一个既实用又需要谨慎处理的设计。

@@ -13464,7 +13464,7 @@ public class HomeController : Controller
 
 ![2026-12-26-22-13-55](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-26-22-13-55.png)
 
-## 核心作用
+#### 核心作用
 
 `ReturnUrl` 最常见的场景是**身份验证**：
 
@@ -13474,7 +13474,7 @@ public class HomeController : Controller
 
 这样用户就不会在登录后"丢失"原本的访问目标。
 
-## 典型工作流程
+#### 典型工作流程
 
 ```csharp
 // 1. 未授权时，Authorization 中间件自动重定向
@@ -13505,7 +13505,7 @@ public async Task<IActionResult> Login(LoginViewModel model, string returnUrl = 
 }
 ```
 
-## 关键安全要点：防止开放重定向
+#### 关键安全要点：防止开放重定向
 
 `ReturnUrl` 最大的风险是**开放重定向（Open Redirect）**攻击。攻击者可能构造：
 
@@ -13524,7 +13524,7 @@ if (Url.IsLocalUrl(returnUrl))
 
 `Url.IsLocalUrl()` 会拒绝绝对 URL、协议相对 URL（`//evil.com`）等，只允许站内相对路径。
 
-## 在 ASP.NET Core Identity 中的体现
+#### 在 ASP.NET Core Identity 中的体现
 
 使用内置 Identity 时，`ReturnUrl` 由框架自动处理：
 
@@ -13538,7 +13538,7 @@ if (Url.IsLocalUrl(returnUrl))
 
 同时 `[Authorize]` 特性、Cookie 认证中间件都会自动生成带 `ReturnUrl` 的重定向。
 
-## 其他使用场景
+#### 其他使用场景
 
 | 场景 | 说明 |
 |------|------|
@@ -13548,6 +13548,65 @@ if (Url.IsLocalUrl(returnUrl))
 | 多步表单 | 中途登录后回到表单步骤 |
 | 外部登录回调 | `ExternalLoginCallback` 也带 `returnUrl` |
 
-## 小结
+#### 小结
 
 `ReturnUrl` 的本质是**"记住用户原本想去哪"**，它提升了用户体验，但因为涉及重定向，**必须用 `Url.IsLocalUrl()` 校验**，否则会引入开放重定向安全漏洞。这是 ASP.NET Core 认证流程中一个既实用又需要谨慎处理的设计。
+
+### 21.2.12 远程验证
+
+当你想在服务器端执行验证逻辑，但你希望在不重新加载或刷新页面的情况下发送文本框的数据时，可以使用远程验证。
+
+**安装NuGet包**
+
+```bash
+dotnet add package Microsoft.AspNetCore.Mvc.ViewFeatures --version 2.3.15
+```
+
+`Microsoft.AspNetCore.Mvc.ViewFeatures` 命名空间中的远程验证特性主要是 **`[Remote]` 特性**。它用于实现客户端验证，但验证逻辑需调用服务器端方法来完成，典型场景是检查用户名、邮箱等是否已被占用。
+
+#### 核心工作机制
+
+在模型属性上标注 `[Remote]`，并指定控制器和操作方法。客户端（通常借助 jQuery Validation 的非侵入式验证）会在用户输入时自动向该服务器方法发起异步请求。服务器方法按约定返回 JSON 结果：
+
+*   **返回 `true`**：表示输入有效。
+*   **返回 `false`、`undefined` 或 `null`**：表示输入无效，显示默认错误消息。
+*   **返回其他字符串**：表示输入无效，并将该字符串作为自定义错误消息显示。
+
+#### 基本用法示例
+
+**1. 模型标注**
+```csharp
+[Remote(action: "VerifyEmail", controller: "Users")]
+public string Email { get; set; }
+```
+
+**2. 服务器验证方法**
+```csharp
+[AcceptVerbs("GET", "POST")]
+public IActionResult VerifyEmail(string email)
+{
+    if (!_userService.VerifyEmail(email))
+    {
+        return Json($"Email {email} is already in use.");
+    }
+    return Json(true);
+}
+```
+
+#### 关键特性：`AdditionalFields`
+
+当验证需要结合多个字段的值时，可使用 `AdditionalFields` 属性。例如，验证“名+姓”组合是否已存在：
+
+```csharp
+[Remote(action: "VerifyName", controller: "Users", AdditionalFields = nameof(LastName))]
+public string FirstName { get; set; }
+
+[Remote(action: "VerifyName", controller: "Users", AdditionalFields = nameof(FirstName))]
+public string LastName { get; set; }
+```
+
+对应的服务器方法需同时接收这两个参数。若需验证两个以上附加字段，可用逗号分隔的常量字符串指定。
+
+#### 注意事项
+
+远程验证依赖前端校验库的规则绑定。在动态加载表单（如模态框）的场景下，新插入的 DOM 元素可能不会自动绑定远程验证规则，需要手动调用 `$.validator.unobtrusive.parse()` 重新解析表单。此外，远程验证的异步特性可能导致首次点击提交时被阻断，需等待验证请求返回后才能正常提交。

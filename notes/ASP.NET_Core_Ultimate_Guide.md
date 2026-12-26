@@ -13556,6 +13556,8 @@ if (Url.IsLocalUrl(returnUrl))
 
 当你想在服务器端执行验证逻辑，但你希望在不重新加载或刷新页面的情况下发送文本框的数据时，可以使用远程验证。
 
+![2026-12-26-23-28-39](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-26-23-28-39.png)
+
 **安装NuGet包**
 
 ```bash

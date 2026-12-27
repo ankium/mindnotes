@@ -13612,3 +13612,202 @@ public string LastName { get; set; }
 #### 注意事项
 
 远程验证依赖前端校验库的规则绑定。在动态加载表单（如模态框）的场景下，新插入的 DOM 元素可能不会自动绑定远程验证规则，需要手动调用 `$.validator.unobtrusive.parse()` 重新解析表单。此外，远程验证的异步特性可能导致首次点击提交时被阻断，需等待验证请求返回后才能正常提交。
+
+### 21.2.13 路由类型
+
+在 ASP.NET Core 中，路由主要可以分为 **两种基本类型**（按注册方式），以及在此基础上衍生出的几种**常见路由形式**。
+
+#### 21.2.13.1 按注册方式分：两种基本类型
+
+##### 1. 传统路由（Conventional Routing）/ 约定路由
+
+![2026-12-27-18-38-58](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-27-18-38-58.png)
+
+- 在 `Program.cs` 或 `Startup.cs` 中通过 `MapControllerRoute` 统一注册。
+- 使用路由模板，如 `{controller=Home}/{action=Index}/{id?}`。
+- 主要用于 **MVC 控制器 + 视图** 场景。
+- 特点：一个模板匹配所有控制器，按约定解析 controller/action。
+
+```csharp
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+```
+
+##### 2. 特性路由（Attribute Routing）
+
+- 直接在 Controller 或 Action 上用 `[Route]`、`[HttpGet]` 等特性标注。
+- 每个 Action 显式声明自己的 URL 模板。
+- 主要用于 **Web API**，也常用于 MVC。
+- 特点：精确、灵活、可读性强。
+
+```csharp
+[Route("api/[controller]")]
+public class ProductsController : ControllerBase
+{
+    [HttpGet("{id}")]
+    public IActionResult Get(int id) { ... }
+}
+```
+
+#### 21.2.13.2 按端点类型/使用场景分：常见路由形式
+
+在 ASP.NET Core 3.0+ 的 **端点路由（Endpoint Routing）** 体系下，常见有以下几种：
+
+| 类型 | 注册方法 | 典型场景 |
+|------|----------|----------|
+| **MVC 约定路由** | `MapControllerRoute` | MVC 页面 |
+| **MVC 特性路由** | `MapControllers` + `[Route]` | MVC / API |
+| **Web API 路由** | `MapControllers` | RESTful API |
+| **Razor Pages 路由** | `MapRazorPages` | 页面型应用（基于文件路径） |
+| **最小 API 路由** | `MapGet` / `MapPost` 等 | 轻量级 API（.NET 6+） |
+| **Blazor 路由** | `MapBlazorHub` / `@page` | Blazor 组件 |
+| **SignalR Hub 路由** | `MapHub<T>` | 实时通信 |
+| **gRPC 路由** | `MapGrpcService<T>` | gRPC 服务 |
+| **自定义端点路由** | `Map` / `MapMethods` | 自定义处理 |
+
+#### 21.2.13.3 补充概念（不是"类型"，但常被问到）
+
+- **端点路由（Endpoint Routing）**：.NET Core 3.0+ 的统一路由机制，所有上述路由最终都转化为 Endpoint。
+- **路由约束（Route Constraints）**：如 `{id:int}`、`{slug:alpha}`，用于限制匹配。
+- **通配符路由**：`{*path}` 捕获剩余路径。
+- **区域路由（Areas）**：`{area:exists}/{controller}/{action}`。
+- **路由参数可选/默认值**：`{id?}`、`{controller=Home}`。
+
+#### 21.2.13.4 小结
+
+- **严格来说，ASP.NET Core 路由按注册方式分只有两种：约定路由 和 特性路由。**
+- 但在实际开发中，按端点类型/场景可分为 **MVC 路由、Web API 路由、Razor Pages 路由、最小 API 路由、Blazor 路由、SignalR/gRPC 路由** 等多种形式，它们统一在 **端点路由** 框架下工作。
+
+### 21.2.14 用户角色
+
+- 创建用户角色枚举
+
+```csharp
+public enum UserTypeOptions
+{
+    User,Admin
+}
+```
+
+- 为注册模型类添加用户角色选项
+
+```csharp
+public class RegisterDTO
+{
+    [Required(ErrorMessage = "Name is required")]
+    public string PersonName { get; set; }
+
+    [Required(ErrorMessage = "Email is required")]
+    [EmailAddress(ErrorMessage = "Invalid email format")]
+    [Remote(action: "IsEmailValid", controller: "Account", ErrorMessage = "Email is not valid")]
+    public string Email { get; set; }
+
+    [Required(ErrorMessage = "Phone is required")]
+    [RegularExpression(@"^\+?[1-9]\d{1,14}$", ErrorMessage = "Invalid phone format")]
+    public string PhoneNumber { get; set; }
+
+    [Required(ErrorMessage = "Password is required")]
+    [DataType(DataType.Password)]
+    public string Password { get; set; }
+
+    [Required(ErrorMessage = "Confirm password is required")]
+    [DataType(DataType.Password)]
+    [Compare("Password", ErrorMessage = "Passwords do not match")]
+    public string ConfirmPassword { get; set; }
+
+    public UserTypeOptions UserType { get; set; } = UserTypeOptions.User;
+}
+```
+
+- 更新注册视图并新增用户角色单选按钮
+
+```html
+@*UserType*@
+<div class="form-field flex">
+    <div class="w-25">
+        <label asp-for="UserType" class="form-label pt">User Type</label>
+    </div>
+    <div class="flex-1">
+        <input type="radio" asp-for="UserType" id="User" value="User" checked/>
+        <label for="User">User</label>
+        <input type="radio" asp-for="UserType" id="Admin" value="Admin"/>
+        <label for="Admin">Admin</label>
+    </div>
+</div>
+```
+
+- 更新控制器中的注册方法
+
+```csharp
+[AllowAnonymous]
+public class AccountController : Controller
+{
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly RoleManager<ApplicationRole> _roleManager;
+    public AccountController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, RoleManager<ApplicationRole> roleManager)
+    {
+        this._userManager = userManager;
+        this._signInManager = signInManager;
+        this._roleManager = roleManager;
+    }
+
+    [HttpGet]
+    public IActionResult Register()
+    {
+        return View();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Register(RegisterDTO model)
+    {
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+            return View(model);
+        }
+        ApplicationUser user = new ApplicationUser
+        {
+            UserName = model.Email,
+            Email = model.Email,
+            PhoneNumber = model.PhoneNumber,
+            PersonName = model.PersonName
+        };
+        IdentityResult result = await _userManager.CreateAsync(user, model.Password);
+        if (result.Succeeded)
+        {
+            // Check status of radio button
+            if (model.UserType==UserTypeOptions.Admin)
+            {
+                // Create 'Admin' role if it doesn't exist
+                if (await _roleManager.FindByNameAsync(UserTypeOptions.Admin.ToString()) is null)
+                {
+                    ApplicationRole role = new ApplicationRole() { Name = UserTypeOptions.Admin.ToString() };
+                    await _roleManager.CreateAsync(role);
+                }
+                // Add the new user into 'Admin' role
+                await _userManager.AddToRoleAsync(user, UserTypeOptions.Admin.ToString());
+            }
+            else
+            {
+                // Add the new user into 'User' role
+                await _userManager.AddToRoleAsync(user, UserTypeOptions.User.ToString());
+            }
+            // Sign in the user after successful registration
+            await _signInManager.SignInAsync(user, isPersistent: false);
+            return RedirectToAction(nameof(PersonsController.Index), "Persons");
+        }
+        else
+        {
+            //ViewBag.Errors = result.Errors.Select(e => e.Description);
+            //return View(model);
+            foreach (IdentityError error in result.Errors)
+            {
+                ModelState.AddModelError("Register", error.Description);
+            }
+        }
+        return View(model);
+    }
+}
+```

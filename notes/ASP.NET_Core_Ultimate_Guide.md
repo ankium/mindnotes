@@ -14005,3 +14005,38 @@ if (user != null)
 - 缺点是角色粒度较粗，角色爆炸时难以维护；复杂场景可结合**基于策略（Policy）**或**基于资源（Resource-based）**授权使用。
 
 简言之，基于角色的身份验证是“先认证用户是谁，再根据其角色决定能做什么”，是 ASP.NET Core 授权体系中最基础、最常用的一种方式。
+
+### 21.2.17 自定义授权策略
+
+**创建策略**
+
+```csharp
+// 配置全局授权策略
+services.AddAuthorization(option =>
+{
+    option.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+    option.AddPolicy("NotAuthorized", policy => policy.RequireAssertion(context =>
+    {
+        // Check if the user is authenticated
+        if (!context.User.Identity.IsAuthenticated)
+        {
+            return true; // User is not authenticated, allow access to NotAuthorized policy
+        }
+        // User is authenticated, deny access to NotAuthorized policy
+        return false;
+    }));
+});
+```
+
+**应用策略**
+
+```csharp
+ [HttpGet]
+ [Authorize("NotAuthorized")]
+ public IActionResult Register()
+ {
+     return View();
+ }
+```

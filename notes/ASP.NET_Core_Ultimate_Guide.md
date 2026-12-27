@@ -13813,3 +13813,79 @@ public class AccountController : Controller
     }
 }
 ```
+
+### 21.2.15 区域Area
+
+![2026-12-27-22-45-41](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-27-22-45-41.png)
+
+在 ASP.NET Core 中，**Area（区域）** 是一种用于将大型应用程序按功能模块组织成独立子应用的结构化机制。它的核心作用包括：
+
+1. **模块化组织**
+   将控制器、视图、模型等按业务功能划分到不同 Area 中（如 `Admin`、`Shop`、`Identity`），每个 Area 拥有自己独立的 MVC 目录结构，避免所有内容都堆在默认的 `Controllers`/`Views` 下。
+
+![2026-12-27-23-17-22](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-27-23-17-22.png)
+
+2. **配置路由**
+
+使用时需在 `Program.cs` 中配置区域路由（如 `MapControllerRoute` 添加 `area` 路由值），并在视图中注意 `_ViewImports.cshtml` 和 `_ViewStart.cshtml` 的作用范围。
+
+```csharp
+// Configure the default route for MVC controllers
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+// Configure the route for areas
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}"
+);
+```
+
+3. **路由隔离与命名空间区分**
+
+Area 会为路由自动加上区域前缀（如 `/Admin/Home/Index`），并通过 `[Area("Admin")]` 特性标记控制器，使不同 Area 中同名的控制器不会冲突，便于按模块管理路由。
+
+```csharp
+[Area("Admin")]
+public class HomeController : Controller
+{
+    public IActionResult Index()
+    {
+        return View();
+    }
+}
+```
+
+4. **权限与功能边界清晰**
+
+常用于区分前台与后台、不同业务子系统，便于针对区域配置授权策略、中间件或布局，降低耦合。
+
+```csharp
+// Admin
+var user = await _userManager.FindByEmailAsync(model.Email);
+if (user != null)
+{
+    if (await _userManager.IsInRoleAsync(user, UserTypeOptions.Admin.ToString()))
+    {
+        return RedirectToAction(nameof(Areas.Admin.Controllers.HomeController.Index), "Home", new { area = "Admin" });
+    }
+}
+```
+
+5. **便于团队协作与维护**
+
+大型项目可按 Area 拆分职责，减少命名冲突，提高代码可读性和可维护性。
+
+- 跳转到特定区域的特定视图
+
+```html
+@if (User.IsInRole("Admin"))
+{
+    <li><a asp-controller="Admin" asp-action="Index" area="Admin">Admin Home</a></li>
+}
+```
+
+- 跳转回根级别控制器的特定视图
+
+```html
+<a asp-controller="Persons" asp-action="Index" area="">Go to Persons List</a>
+```
+

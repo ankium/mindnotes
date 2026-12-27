@@ -13889,3 +13889,119 @@ if (user != null)
 <a asp-controller="Persons" asp-action="Index" area="">Go to Persons List</a>
 ```
 
+### 21.2.16 基于角色的身份验证
+
+![2026-12-27-23-47-46](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-27-23-47-46.png)
+
+在 ASP.NET Core 中，**基于角色的身份验证（Role-based Authorization）** 是在用户已通过身份认证（Authentication）的前提下，根据用户所属角色决定其能否访问特定资源或执行特定操作的授权机制。其核心要点如下：
+
+1. **基本概念**
+
+- **认证（Authentication）**：确认用户身份（如登录）。
+- **授权（Authorization）**：确认已认证用户是否有权限访问资源。
+- 基于角色的授权属于授权环节，通过角色（Role）作为权限载体，简化权限管理。
+
+2. **角色声明与存储**
+
+- 角色通常以 **Claims** 形式存储在用户的 `ClaimsPrincipal` 中（如 `ClaimTypes.Role`）。
+- 角色来源可以是 ASP.NET Core Identity 的角色表、外部身份提供者（如 Azure AD、JWT 中的 `role` 声明）或自定义角色存储。
+
+3. **使用方式**
+
+- **特性方式（Attribute）**：在控制器或 Action 上使用 `[Authorize(Roles = "Admin")]`，多个角色用逗号分隔（满足其一即可）。
+
+     直接在控制器或 Action 上标注角色：
+
+    ```csharp
+    [Authorize(Roles = "Admin")]
+    public class AdminController : Controller
+    {
+        public IActionResult Index() => View();
+    }
+
+    public class HomeController : Controller
+    {
+        // 多个角色：满足其一即可
+        [Authorize(Roles = "Admin,Manager")]
+        public IActionResult Dashboard() => View();
+    }
+    ```
+
+- **策略方式（Policy）**：通过 `AddAuthorization` 配置基于角色的策略（如 `RequireRole("Admin")`），再使用 `[Authorize(Policy = "AdminOnly")]`。
+
+先在 `Program.cs` 中注册策略：
+
+    ```csharp
+    builder.Services.AddAuthorization(options =>
+    {
+        options.AddPolicy("AdminOnly", policy =>
+            policy.RequireRole("Admin"));
+
+        options.AddPolicy("AdminOrManager", policy =>
+            policy.RequireRole("Admin", "Manager"));
+    });
+    ```
+
+再在控制器/Action 上引用策略：
+
+    ```csharp
+    [Authorize(Policy = "AdminOnly")]
+    public class AdminController : Controller
+    {
+        public IActionResult Index() => View();
+    }
+
+    public class HomeController : Controller
+    {
+        [Authorize(Policy = "AdminOrManager")]
+        public IActionResult Dashboard() => View();
+    }
+    ```
+
+- **代码方式（Code / Imperative）**：在中间件或过滤器中使用 `User.IsInRole("Admin")` 进行判断。
+
+   在中间件、过滤器或 Action 中通过 `User.IsInRole` 判断：
+
+    ```csharp
+    public class HomeController : Controller
+    {
+        public IActionResult Settings()
+        {
+            if (!User.Identity?.IsAuthenticated ?? true)
+                return Challenge();
+
+            if (!User.IsInRole("Admin"))
+                return Forbid();   // 已认证但无权限，返回 403
+
+            return View();
+        }
+    }
+    ```
+
+    也可以在自定义中间件中判断：
+
+    ```csharp
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/admin")
+            && !context.User.IsInRole("Admin"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+        await next();
+    });
+    ```
+
+> 三种方式都依赖 `UseAuthentication()` 在 `UseAuthorization()` 之前执行，且角色需以 `ClaimTypes.Role` 声明形式存在于 `ClaimsPrincipal` 中（`IsInRole` 和 `RequireRole` 均基于此）。
+
+4. **配置与中间件**
+
+- 在 `Program.cs` 中注册认证与授权服务（如 `AddAuthentication`、`AddAuthorization`），并在管道中启用 `UseAuthentication()` 和 `UseAuthorization()`，顺序不能颠倒。
+
+5. **特点与适用场景**
+
+- 优点是简单直观、易于理解，适合权限模型较固定的中小型应用。
+- 缺点是角色粒度较粗，角色爆炸时难以维护；复杂场景可结合**基于策略（Policy）**或**基于资源（Resource-based）**授权使用。
+
+简言之，基于角色的身份验证是“先认证用户是谁，再根据其角色决定能做什么”，是 ASP.NET Core 授权体系中最基础、最常用的一种方式。

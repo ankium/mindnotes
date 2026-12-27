@@ -13681,6 +13681,8 @@ public class ProductsController : ControllerBase
 
 ### 21.2.14 用户角色
 
+![2026-12-27-20-56-47](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-27-20-56-47.png)
+
 - 创建用户角色枚举
 
 ```csharp

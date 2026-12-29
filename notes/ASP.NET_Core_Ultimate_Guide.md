@@ -14040,3 +14040,84 @@ services.AddAuthorization(option =>
      return View();
  }
 ```
+
+## 21.3 HTTPS
+
+### 21.3.1 HTTPS原理
+
+HTTPS（HyperText Transfer Protocol Secure）是在HTTP的基础上加入**TLS/SSL加密层**，确保客户端（浏览器）与服务器之间的通信安全。其核心原理可以概括为以下几个步骤：
+
+![2026-12-29-22-50-05](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-29-22-50-05.png)
+
+![2026-12-29-22-50-18](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-29-22-50-18.png)
+
+#### 1. 建立TCP连接
+客户端与服务器先完成TCP三次握手，建立基础连接。
+
+#### 2. TLS握手（核心环节）
+
+**① 客户端发起请求（ClientHello）**
+- 客户端发送支持的TLS版本、加密算法套件列表、一个随机数（Client Random）。
+
+**② 服务器响应（ServerHello）**
+- 服务器选定TLS版本和加密套件，返回自己的**数字证书**（含公钥）和另一个随机数（Server Random）。
+
+**③ 验证证书**
+- 客户端用内置的CA（证书颁发机构）公钥验证服务器证书的合法性，确认服务器身份可信，并从中提取服务器公钥。
+
+**④ 密钥交换**
+- 客户端生成一个预主密钥（Pre-Master Secret），用服务器公钥加密后发送给服务器（在RSA密钥交换模式下；现代TLS 1.3多采用ECDHE等前向安全算法）。
+- 服务器用私钥解密得到预主密钥。
+
+**⑤ 生成会话密钥**
+- 双方各自用 Client Random + Server Random + Pre-Master Secret，通过约定算法派生出**对称会话密钥**（Session Key）。
+
+**⑥ 握手完成**
+- 双方发送Finished消息，验证握手过程未被篡改，此后进入加密通信阶段。
+
+#### 3. 加密数据传输
+- 后续所有HTTP请求和响应，都用**对称加密**（如AES）配合会话密钥进行加密传输，保证机密性；同时用MAC（消息认证码）保证完整性，防止篡改。
+
+#### 4. 核心思想总结
+
+| 环节 | 使用技术 | 作用 |
+|------|----------|------|
+| 身份认证 | 数字证书 + CA | 确认服务器真实身份 |
+| 密钥交换 | 非对称加密（RSA/ECDHE） | 安全协商会话密钥 |
+| 数据传输 | 对称加密（AES等） | 高效加密通信内容 |
+| 完整性保护 | MAC/HMAC | 防止数据被篡改 |
+
+**一句话概括**：HTTPS通过**非对称加密**安全地协商出**对称密钥**，再用**对称加密**高效传输数据，并用**数字证书**验证服务器身份，从而同时实现机密性、完整性和身份认证。
+
+### 21.3.2 为ASP.NET Core项目启用HTTPS
+
+```csharp
+// Configure the HSTS middleware and HTTPS redirection
+app.UseHsts();
+app.UseHttpsRedirection();
+```
+此外，还需要在启动配置文件`Properties/launchSettings.json`中将`applicationUrl`选项配置为https。
+
+## 21.4 XSRF
+
+XSRF(跨站请求伪造-CSRF)是一种从另一个域名向同一网络服务器发送请求的过程，利用该服务器已有的认证信息。
+
+![2026-12-29-23-56-12](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-29-23-56-12.png)
+
+![2026-12-29-23-56-27](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-29-23-56-27.png)
+
+![2026-12-29-23-56-38](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-29-23-56-38.png)
+
+![2026-12-29-23-56-48](https://cdn.jsdelivr.net/gh/ankium/mindnotes@assets/bags/2026-12-29-23-56-48.png)
+
+在ASP.NET Core中全局启用反伪造令牌:
+
+```csharp
+services.AddControllersWithViews(options =>
+{
+    // Add global action filter for response headers
+    options.Filters.Add(new ResponseHeaderActionFilterFactory("My-Key-From-Global", "My-Value-From-Global", 2));
+    // Add global action filter for antiforgery token validation
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+```

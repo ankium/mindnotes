@@ -14121,3 +14121,50 @@ services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
 ```
+
+# 第22章 Web API
+
+ASP.NET Core 中的 Web API 是一种用于构建 HTTP 服务的框架，它基于 ASP.NET Core 平台，专门用于创建 RESTful 风格的应用程序编程接口（API）。以下是其核心要点简述：
+
+## 21.1 **基本概念**
+- **Web API** 在 ASP.NET Core 中通过 **Controller**（控制器）或 **Minimal API**（最小 API）两种方式实现。
+- 控制器继承自 `ControllerBase`（而非 MVC 的 `Controller`），不涉及视图渲染，专注于返回数据（通常是 JSON）。
+- 默认使用 **System.Text.Json** 进行序列化，也可配置 Newtonsoft.Json。
+
+## 21.2 **两种实现方式**
+- **基于控制器的 API**：使用 `[ApiController]` 特性标注控制器，提供自动模型验证、参数绑定推断等便利功能。路由通常通过 `[Route("api/[controller]")]` 和 `[HttpGet]`、`[HttpPost]` 等特性定义。
+- **Minimal API**（.NET 6+）：通过 `app.MapGet()`、`app.MapPost()` 等方法在 `Program.cs` 中直接定义端点，代码更简洁，适合小型服务。
+
+## 21.3 **核心特性**
+- **内容协商**：根据客户端 `Accept` 头自动返回 JSON、XML 等格式。
+- **模型绑定与验证**：自动从路由、查询字符串、请求体绑定参数，并支持 DataAnnotations 验证。
+- **依赖注入**：原生支持构造函数注入和 Minimal API 的参数注入。
+- **中间件管道**：可集成认证（JWT、OAuth）、授权、CORS、日志、异常处理等中间件。
+- **OpenAPI/Swagger 支持**：通过 `Swashbuckle` 或内置的 `Microsoft.AspNetCore.OpenApi` 生成 API 文档。
+
+## 21.4 **典型代码示例（控制器方式）**
+```csharp
+[ApiController]
+[Route("api/[controller]")]
+public class ProductsController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult GetAll() => Ok(new[] { "Product1", "Product2" });
+
+    [HttpGet("{id}")]
+    public IActionResult GetById(int id) => Ok($"Product {id}");
+}
+```
+
+## 21.5 **适用场景**
+- 前后端分离架构中的后端服务
+- 微服务之间的通信接口
+- 移动应用、第三方系统集成的 HTTP 接口
+- 需要轻量级、高性能 HTTP 端点的场景（Minimal API 尤其适合）
+
+## 21.6 **与 MVC 的区别**
+- Web API 不返回 View，只返回数据（`IActionResult` 或对象）。
+- 控制器基类为 `ControllerBase`，不包含视图相关功能。
+- 默认启用 `[ApiController]` 的行为约定（如自动 400 响应）。
+
+总体而言，ASP.NET Core Web API 是构建现代 HTTP 服务的核心工具，兼具控制器模式的规范性和 Minimal API 的简洁性，并深度集成于 ASP.NET Core 的依赖注入、中间件和配置体系中。
